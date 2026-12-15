@@ -5,6 +5,9 @@
 .fb-home { color: var(--text-dim); text-decoration: none; font-size: 18px; }
 .fb-home:hover { color: var(--accent); }
 .fb-title { font-family: var(--disp); font-size: 16px; letter-spacing: 0.06em; }
+/* The shared app:home mark (18px) and the title (16px) share one text baseline,
+   as Dev's .fr-title does; centring the two boxes left the mark ~2px low. */
+.fb-brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 
 /* shares: mine, then every peer */
 .fb-side { width: 260px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
