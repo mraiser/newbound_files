@@ -6,7 +6,7 @@ Files shares one folder on this device with your peers, and lets you browse, dow
 
 Each Newbound device has one shared folder. Files shows it as **My share**, next to the shared folder of every peer. (A peer is another device running Newbound that yours is connected to in the **Peers** app: one of your own, or a friend's.) You open folders, download a file or a whole folder as a zip, upload files and create folders, all in one page.
 
-Files never reaches outside that one folder. When you download from a peer, the file travels over the encrypted connection your two devices already have. Nobody sits in the middle.
+Files never reaches outside that one folder. When you download from a peer, the file travels over the encrypted connection your two devices already have. No other server handles it.
 
 You can also open a share as a drive with WebDAV, a standard way to use a folder on another computer as if it were a disk. Programs like rclone and davfs2 can do that.
 
