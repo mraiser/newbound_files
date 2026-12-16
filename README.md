@@ -2,6 +2,8 @@
 
 The **files** app for [Newbound](https://github.com/mraiser/newbound): share a folder with your peers, browse theirs, and mount a peer's share on your filesystem over WebDAV. Everything that crosses between machines travels over the encrypted Newbound peer channel.
 
+Docs: [user guide](docs/guide.md) · [how it works](docs/how-it-works.md).
+
 ## What it does
 
 - **A shared folder.** Each instance shares `runtime/files/shared`. Nothing outside that folder is reachable: every path goes through one resolver that rejects traversal (`.` and `..`), absolute paths, control characters and symlinks.
