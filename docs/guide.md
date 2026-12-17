@@ -1,0 +1,181 @@
+# Files
+
+Files shares one folder on this device with your peers, and lets you browse, download and upload files, in the browser or as a drive on your computer.
+
+## What it's for
+
+Each Newbound device has one shared folder. Files shows it as **My share**, next to the shared folder of every peer. (A peer is another device running Newbound that yours is connected to in the **Peers** app: one of your own, or a friend's.) You open folders, download a file or a whole folder as a zip, upload files and create folders, all in one page.
+
+Files never reaches outside that one folder. When you download from a peer, the file travels over the encrypted connection your two devices already have. No other server handles it.
+
+You can also open a share as a drive with WebDAV, a standard way to use a folder on another computer as if it were a disk. Programs like rclone and davfs2 can do that.
+
+## Before you start
+
+- Files has to be installed on every device that shares or browses. Install it from **Applications** (**Available**, then **Install**) if a peer has it, or import `https://github.com/mraiser/newbound_files` in the **Development** app. Restart Newbound once afterward.
+- To upload from the page, see your peers in the list, or open a share as a drive, you need to be signed in as an admin.
+- The **zip** button on Linux, macOS and Raspberry Pi needs the `zip` program on the device that shares the folder. Windows uses its built-in `tar`.
+- To use a friend's share, they have to give your device a group in their **Security** app. See [Let a peer use your share](#let-a-peer-use-your-share). Today, browsing their share in the page needs their `admin` group (see [What it doesn't do yet](#what-it-doesnt-do-yet)).
+
+## How to use it
+
+### Browse a share
+
+1. Open **Files**. The list on the left shows **My share** first, then your peers. Online peers have a green dot. Offline peers are gray, and you can't open them.
+2. Click a share. Its top folder opens on the right.
+3. Click a folder to open it. The path bar above the list shows where you are. Click any part of it to go back to that folder.
+
+The status line at the bottom shows how many items the folder holds.
+
+### Download a file or a folder
+
+- Click **download** next to a file.
+- Click **zip** next to a folder. The device that shares the folder builds the archive first, so a large folder takes a moment. The status line says "Zipping <name>… the download starts when the archive is ready."
+
+### Upload files
+
+Uploading works on **My share** only.
+
+1. Open the folder you want the files in.
+2. Click **Upload** and choose one or more files.
+
+The status line shows "Uploaded 2 files" when it's done, or which files failed and why. A file with the same name as one already in the folder replaces it, without asking.
+
+### Create a folder
+
+1. Open the folder that should hold the new one.
+2. Click **New folder**, type a name and confirm.
+
+A name can't contain `/` or `\`, and it can't start with a dot.
+
+### Delete a file
+
+1. Click ✕ next to the file.
+2. Confirm. This can't be undone.
+
+The page deletes files only. To delete a folder, use a WebDAV drive (see below), or delete the files in it first.
+
+### Let a peer use your share
+
+Access is set on the device that shares. Open **Security** on it, open the peer under **Connected devices**, and give it one or both groups. If a group doesn't exist yet, create it with **New group**.
+
+| Group | Lets the peer |
+|---|---|
+| `files` | List your share and download from it |
+| `files-write` | Upload, create folders, delete, copy and move |
+
+Neither group includes the other. A peer in neither group can't see anything in your share.
+
+Today, a peer that browses your share in the page, or downloads from it through a drive, also needs your `admin` group. Give `admin` only to devices you trust with everything on this device.
+
+### Open a share as a drive (WebDAV)
+
+1. On your own device, add the line `basicauth=true` to `config.properties` in the Newbound folder, and restart Newbound.
+2. Mount one of these addresses with a WebDAV program, signing in with an admin user of your own device. `<port>` is `http_port` in `config.properties`.
+   - Your own share: `http://127.0.0.1:<port>/files/dav/`
+   - A peer's share: `http://127.0.0.1:<port>/files/peerdav/<peer ID>/`. The peer ID is shown in the **Peers** app.
+
+For example, with rclone:
+
+```
+rclone mount :webdav: /mnt/peer \
+  --webdav-url http://127.0.0.1:<port>/files/peerdav/<peer ID>/ \
+  --webdav-user <admin> --webdav-pass $(rclone obscure <password>)
+```
+
+Your WebDAV program talks to your own device, and your device passes each request to the peer over the peer connection.
+
+With `basicauth=true`, the password goes unencrypted with every request. Use `127.0.0.1` as the address, so it never leaves the computer.
+
+## Features
+
+The list of shares
+
+- `FILES-01` The list on the left starts with **My share**, then every peer: online peers first, then in name order.
+- `FILES-02` An online peer has a green dot. An offline peer is gray and doesn't open.
+- `FILES-03` The list of peers updates every 15 seconds.
+- `FILES-04` With no peers, the list says "No peers yet. Connect to one in the Peers app."
+
+Browsing
+
+- `FILES-05` A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**.
+- `FILES-06` Clicking a folder opens it. The path bar starts with the share's name, and clicking any part of it goes back to that folder.
+- `FILES-07` The status line shows the number of items ("1 item", "3 items"). An empty folder says "This folder is empty."
+- `FILES-08` Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `2026-12-17 14:05`, in your computer's time zone.
+
+Downloading
+
+- `FILES-09` **download** next to a file saves it under its own name.
+- `FILES-10` **zip** next to a folder saves the folder as `<name>.zip`, built by the device that shares it.
+
+Changing a share
+
+- `FILES-11` **Upload** sends one or more files into the open folder of **My share** and reports how many arrived, with the reason for each file that failed.
+- `FILES-12` An uploaded file replaces a file with the same name, without asking.
+- `FILES-13` **New folder** refuses a name with `/` or `\`, or one that starts with a dot: "A folder name cannot contain a slash or start with a dot."
+- `FILES-14` Creating a folder that already exists says "<name> already exists" and changes nothing.
+- `FILES-15` ✕ next to a file deletes it after you confirm. Folders have no ✕.
+- `FILES-16` While you browse a peer's share, **Upload** and the WebDAV line are hidden. **New folder** and ✕ stay, and the peer decides whether they work.
+
+What a share can reach
+
+- `FILES-17` Only the folder `runtime/files/shared` in the Newbound folder is shared. Files creates it the first time it's needed.
+- `FILES-18` A path that tries to leave the share (`..`, an absolute path, `//`, control characters) is refused.
+- `FILES-19` Symbolic links in the share are never followed: reading or writing through one is refused, and **zip** stores a link as a link.
+- `FILES-20` On a Windows device, names that Windows doesn't allow are refused: `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, a name that ends with a dot or a space, and the characters `< > : " | ? *`.
+
+Who may do what
+
+- `FILES-21` On this device, listing and downloading need the `files` group, creating folders and deleting need `files-write`, and **Upload** needs `admin`. Admins can do everything.
+- `FILES-22` A peer that mounts your share lists it with your `files` group and changes it with your `files-write` group. Downloading a file through that mount needs your `admin` group.
+
+WebDAV drives
+
+- `FILES-23` Your own share opens as a WebDAV drive at `/files/dav/`.
+- `FILES-24` A peer's share opens as a WebDAV drive at `/files/peerdav/<peer ID>/` on your own device. Every request travels over the encrypted peer connection.
+- `FILES-25` Only an admin of your own device can mount. With `basicauth=true`, a WebDAV program that isn't signed in is asked for a user and password. Without it, the request is refused.
+- `FILES-26` Deleting a folder from a drive deletes everything in it. The share's top folder can't be deleted.
+- `FILES-27` Copying or moving onto a name that exists follows the program's overwrite choice: replace it, or leave both sides as they are.
+- `FILES-28` An upload that fails or stops halfway never replaces the file that was there.
+- `FILES-29` Locking a file (LOCK, UNLOCK) and listing more than one level at a time are refused.
+
+Everywhere
+
+- `FILES-30` On a screen 640 pixels wide or less, Files shows one side at a time. ‹ goes back to the shares, and **Modified** is hidden.
+- `FILES-31` A file over 64 MiB can't be uploaded, from the page or from a drive.
+
+## Your data
+
+- Your share is the folder `runtime/files/shared` in the Newbound folder on this device. Files never reads or writes anything outside it.
+- Peers see your share only if you give their device the `files` group (or `admin`) in **Security**. They change it only with `files-write` (or `admin`).
+- A file leaves this device only when someone with access downloads it. It travels over the encrypted peer connection, not through any outside server.
+- **zip** archives are written to `runtime/files/zips`, outside the share. Archives older than an hour are deleted the next time anyone zips a folder.
+- With `basicauth=true`, a WebDAV program sends your admin password unencrypted with every request. Mount at `127.0.0.1` only.
+
+## What it doesn't do yet
+
+- There's one shared folder per device, and you can't choose another.
+- Today, browsing a peer's share in the page needs your device to be in that peer's `admin` group. The `files` group alone isn't enough, because the page reaches the peer through `peer.local`, which only admins may call. Downloading from a peer's drive has the same limit.
+- The page can't upload to a peer. Use a WebDAV drive for that.
+- The page can't delete, rename, copy or move folders, and it can't rename files. A WebDAV drive can.
+- Users who aren't admins can't upload from the page: the upload is refused with "Forbidden". They also see only **My share** and "No peers yet", even when peers exist.
+- The listing doesn't update by itself, and there's no refresh button. Click a folder in the path bar, or the share in the list, to load it again.
+- There's no preview. Files download, they don't open in the browser.
+- Uploads are limited to 64 MiB per file. Downloads have no limit.
+- A drive can't read from the middle of a file (no Range requests). To play a large video from the middle, the program has to download it again from the start.
+- LOCK and UNLOCK aren't supported. rclone works without them. Finder and Windows Explorer haven't been tested.
+- If **zip** fails (for example, `zip` isn't installed), the browser saves a `.zip` file that holds the error message instead of an archive, and the page shows no message.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "Could not list this folder." on a peer's share | The peer is offline, doesn't have Files, or hasn't put your device in its `admin` group. Ask them to check **Security** on their device. |
+| "UNAUTHORIZED: list_dir" | Your user isn't in the `files` group on this device. Ask an admin to add it, or sign in as an admin. |
+| "No peers yet" although you have peers | Sign in as an admin. Only admins can see the list of peers. |
+| An upload fails with "Forbidden" | Sign in as an admin. Only admins can upload from the page. |
+| A file over 64 MiB doesn't upload | Copy it into `runtime/files/shared` directly on the computer that shares it. |
+| "Could not delete <name>: UNAUTHORIZED: delete_path" | Your user needs the `files-write` group on the device that owns the share. |
+| The `.zip` file won't open | Open it in a text editor. If it mentions `zip`, install the `zip` program on the device that shares the folder. |
+| A WebDAV program asks for the password again and again | Sign in with an admin user of your own device, and check that `basicauth=true` is in `config.properties`. |
+| A drive lists a peer's files, but downloads fail with "The peer has not put you in its files group" | Downloads through a drive need your device in the peer's `admin` group today. |
