@@ -58,7 +58,8 @@
 .fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 30px; padding: 0 14px; flex: none; background: var(--panel); border-top: 1px solid var(--line); font-size: 12px; color: var(--text-dim); }
 .fb-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fb-status.is-err { color: var(--danger); }
-.fb-dav { flex: none; text-transform: none; letter-spacing: 0.04em; }
+/* two classes: app.tokens' .lbl (uppercase, wide tracking) has the same weight and loads later; the address is copied, so it shows in its real case (rollout audit 2026-12-18, Files #16) */
+.fb-foot .fb-dav { flex: none; text-transform: none; letter-spacing: 0.04em; }
 
 /* narrow: one pane at a time */
 @media (max-width: 640px) {
