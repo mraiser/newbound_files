@@ -1,0 +1,15 @@
+{
+ "moons": [
+  {
+   "moon": "files.disk",
+   "name": "Files",
+   "what": "Free disk space, shown when it runs low.",
+   "cmd": "moon",
+   "scope": "peer",
+   "color": "moon-files",
+   "icon": [
+    "M3 7V4h6l3 3h9v13H3Z"
+   ]
+  }
+ ]
+}
