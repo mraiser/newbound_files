@@ -1,0 +1,35 @@
+{
+ "about": "This repo's app for Newbound's kit-move suite (mraiser/newbound tools/kitmove). Run from a Newbound checkout with KITMOVE_APP_DIRS=<this folder>; see README.md here.",
+ "apps": {
+  "files": {
+   "root": "files.files",
+   "guide": "docs/guide.md",
+   "how": "docs/how-it-works.md",
+   "libs": [
+    "files"
+   ],
+   "crates": {
+    "files": "kitmove/build/files"
+   },
+   "safe_args": {
+    "files.files.list_dir": {
+     "path": ""
+    }
+   },
+   "manual": {
+    "FILES-18": "server side (resolve_path and the WebDAV adapter): tests/webdav-*-r1/verify.py, run by hand against a running instance",
+    "FILES-19": "server side: the symlink cases in tests/webdav-*-r1/verify.py, run by hand",
+    "FILES-20": "Windows only: by hand on a Windows device",
+    "FILES-22": "a mount between two devices: by hand (rclone)",
+    "FILES-23": "a WebDAV mount: tests/webdav-baseline-r1744/reproduce.sh and verify.py, run by hand",
+    "FILES-24": "a peer's share as a drive: by hand (rclone over peerdav)",
+    "FILES-25": "WebDAV sign-in: tests/webdav-*-r1/verify.py, run by hand",
+    "FILES-26": "WebDAV DELETE: tests/webdav-write-r1/verify.py, run by hand",
+    "FILES-27": "WebDAV COPY and MOVE: tests/webdav-write-r1/verify.py, run by hand",
+    "FILES-28": "a peer upload cut halfway: by hand",
+    "FILES-29": "WebDAV LOCK and Depth: tests/webdav-integrated-r1/verify.py, run by hand",
+    "FILES-31": "a 65 MiB PUT: by hand (the listener's limit)"
+   }
+  }
+ }
+}

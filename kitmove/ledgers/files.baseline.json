@@ -1,0 +1,570 @@
+{
+ "source": "origin/master (60906bde8b)",
+ "taken": "2026-12-29 03:49:27",
+ "tasks": {
+  "shares": "pass",
+  "states": "pass",
+  "non-admin": "pass",
+  "theme-tabs": "expected-fail",
+  "browse": "pass",
+  "download": "pass",
+  "upload": "pass",
+  "new-folder": "pass",
+  "delete": "pass",
+  "phone": "pass",
+  "peer-share": "pass",
+  "peer-offline": "pass",
+  "theme-follows-person": "expected-fail"
+ },
+ "calls": {
+  "browse": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "files.make_collection(path=b)",
+   "files.make_collection(path=a)",
+   "files.make_collection(path=a/inner)",
+   "files.list_dir(@via=exec,path=a)",
+   "files.list_dir(@via=exec,path=a/inner)"
+  ],
+  "download": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "files.make_collection(path=a)",
+   "files.get_file(path=x.txt)",
+   "files.zip_dir(path=a)"
+  ],
+  "new-folder": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "files.make_collection(path=made)"
+  ],
+  "non-admin": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "app.read(id=tasklists,lib=runtime)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)"
+  ],
+  "shares": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "states": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "app.away(@via=exec,seq=0)",
+   "files.list_dir(@faked=hang,args={path},id=<id>,lib=files)",
+   "files.list_dir(@faked=fail,args={path},id=<id>,lib=files)"
+  ],
+  "theme-tabs": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "app.since(@via=exec,seq=0)"
+  ],
+  "peer-offline": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "app.since(@via=exec,seq=0)"
+  ],
+  "peer-share": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "files.make_collection(path=docs)"
+  ],
+  "phone": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)",
+   "files.make_collection(path=a)"
+  ],
+  "delete": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "files.make_collection(path=keep)",
+   "files.delete_path(path=x.txt)"
+  ],
+  "theme-follows-person": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "app.away(@via=exec,seq=0)"
+  ],
+  "upload": [
+   "app.read(id=controls,lib=files)",
+   "app.read(id=<record id>,lib=files)",
+   "app.read(id=controls,lib=app)",
+   "app.read(id=<record id>,lib=app)",
+   "app.read(id=controls,lib=dev)",
+   "app.read(id=<record id>,lib=dev)",
+   "dev.list_plugins(@via=exec)",
+   "app.read(id=tasklists,lib=runtime)",
+   "app.newlib(lib=runtime,readers=[list],writers=[list])",
+   "app.sub:ALERT()",
+   "app.sub:ALERTS_CHANGED()",
+   "app.kinds(@via=exec)",
+   "app.away(@via=exec,seq=0)",
+   "peer.peers()",
+   "files.list_dir(@via=exec,path=)",
+   "files.make_collection(path=a)",
+   "files.list_dir(@via=exec,path=a)",
+   "files.get_file(path=a/one.txt)"
+  ]
+ },
+ "screens": {
+  "browse/deep": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “0 items”"
+  ],
+  "browse/top": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "link “zip”",
+   "link “zip”",
+   "link “download”",
+   "link “download”",
+   "status “4 items”"
+  ],
+  "new-folder/refused": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “A folder name cannot contain a slash or start with a dot.”"
+  ],
+  "non-admin/non-admin": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “UNAUTHORIZED”"
+  ],
+  "shares/empty": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “0 items”"
+  ],
+  "states/failed": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “kitmove: list failed”"
+  ],
+  "states/loading": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “Loading…”"
+  ],
+  "peer-offline/peer-offline": [
+   "link “All apps”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “0 items”"
+  ],
+  "peer-share/peer-list": [
+   "link “All apps”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "status “0 items”"
+  ],
+  "peer-share/peer-share": [
+   "link “All apps”",
+   "button “New folder”",
+   "link “zip”",
+   "link “download”",
+   "status “2 items”"
+  ],
+  "phone/phone-share": [
+   "button “Back to shares”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "link “zip”",
+   "link “download”",
+   "status “2 items”"
+  ],
+  "phone/phone-shares": [
+   "link “All apps”",
+   "link “Peers”"
+  ],
+  "upload/uploaded": [
+   "link “All apps”",
+   "link “Peers”",
+   "button “New folder”",
+   "textbox “Upload”",
+   "link “download”",
+   "link “download”",
+   "status “Uploaded 1 file”"
+  ]
+ },
+ "look": {
+  "browse/deep": {
+   "contrast": [
+    {
+     "text": "/",
+     "where": "span.fb-sep"
+    },
+    {
+     "text": "/",
+     "where": "span.fb-sep"
+    },
+    {
+     "text": "Upload",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "browse/top": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "zip",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "zip",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    }
+   ],
+   "layout": []
+  },
+  "new-folder/refused": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "A folder name cannot contain a slash or start with a dot.",
+     "where": "span.fb-status.is-err"
+    }
+   ],
+   "layout": []
+  },
+  "non-admin/non-admin": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "UNAUTHORIZED",
+     "where": "span.fb-status.is-err"
+    }
+   ],
+   "layout": []
+  },
+  "shares/empty": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "states/failed": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "kitmove: list failed",
+     "where": "span.fb-status.is-err"
+    }
+   ],
+   "layout": []
+  },
+  "states/loading": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "peer-offline/peer-offline": {
+   "contrast": [
+    {
+     "text": "B",
+     "where": "span.fb-peer-name"
+    },
+    {
+     "text": "Upload",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "peer-share/peer-list": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    }
+   ],
+   "layout": []
+  },
+  "peer-share/peer-share": {
+   "contrast": [
+    {
+     "text": "zip",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    }
+   ],
+   "layout": []
+  },
+  "phone/phone-share": {
+   "contrast": [
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "zip",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    }
+   ],
+   "layout": []
+  },
+  "upload/uploaded": {
+   "contrast": [
+    {
+     "text": "/",
+     "where": "span.fb-sep"
+    },
+    {
+     "text": "Upload",
+     "where": "span"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    },
+    {
+     "text": "·",
+     "where": "span.fb-icon"
+    },
+    {
+     "text": "download",
+     "where": "a.fb-dl"
+    },
+    {
+     "text": "✕",
+     "where": "a.fb-del"
+    }
+   ],
+   "layout": []
+  }
+ },
+ "app_source": "newbound_files-kitmove-move origin/master (3027fee038)"
+}
