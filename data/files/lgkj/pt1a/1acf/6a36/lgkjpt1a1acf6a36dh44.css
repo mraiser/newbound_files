@@ -1,73 +1,59 @@
-/* files - kit dialect (app.tokens contract v1): layout only, colors and type from the tokens. */
+/* Files on the kit (DESIGN.md v1.15): the header, the side list, the table,
+   the states, the popover and the delete confirm are the kit's (app.ui,
+   app:header). This is only the page's own layout, in the kit's tokens
+   (§X.14: the spacing scale, the corners, the control height). The
+   older-Newbound block keeps docs/kit.md's numbers: an older app.ui may
+   not have these tokens. */
 
-.fb { display: flex; height: 100vh; background: var(--ground); color: var(--text); }
-.fb-bar { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); flex: none; box-sizing: border-box; }
-.fb-home { color: var(--text-dim); text-decoration: none; font-size: 18px; }
-.fb-home:hover { color: var(--accent); }
-.fb-title { font-family: var(--disp); font-size: 16px; letter-spacing: 0.06em; }
-/* The shared app:home mark (18px) and the title (16px) share one text baseline,
-   as Dev's .fr-title does; centring the two boxes left the mark ~2px low. */
-.fb-brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.fb { display: flex; flex-direction: column; height: 100vh; background: var(--ground); color: var(--text); }
+.fb[hidden], .fb [hidden] { display: none !important; }
+/* on an older Newbound (docs/kit.md, "needs a newer Newbound"): the heading,
+   one honest line, Peers and All apps */
+.fb-old { min-height: 100vh; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--text); font-family: var(--sans); }
+.fb-old h1 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+.fb-old p { margin: 0 0 8px; max-width: 860px; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.fb-old a { color: var(--accent); }
+.fb-body { flex: 1; min-height: 0; display: flex; }
 
-/* shares: mine, then every peer */
-.fb-side { width: 260px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-width: 0; }
-.fb-peers { flex: 1; overflow-y: auto; }
-.fb-none { padding: 16px 14px; color: var(--text-dim); font-size: 13px; line-height: 1.5; }
+/* the shares (§X.4): the kit's side list, under the header */
+.fb-side { display: contents; }
+.fb-none { margin: 0; padding: var(--space-12) var(--space-16); color: var(--text-dim); font: 400 13px/20px var(--sans); }
 .fb-none a { color: var(--accent); }
-.fb-peer { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); cursor: pointer; }
-.fb-peer:hover { background: var(--panel-2); }
-.fb-peer.on { background: var(--panel-3); }
-.fb-peer.off { color: var(--text-faint); cursor: default; }
-.fb-peer.off:hover { background: none; }
-.fb-peer-name { flex: 1; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fb-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-faint); flex: none; }
-.fb-dot.on { background: var(--good); }
+/* an offline peer doesn't open (§X.4, the row says "offline" in words) */
+.fb .nb-row-b[aria-disabled="true"] { cursor: default; }
+.fb .nb-row-b[aria-disabled="true"] .nb-row-t { color: var(--text-dim); }
+.fb .nb-row:has(> .nb-row-b[aria-disabled="true"]):hover { background: transparent; }
 
-/* browser */
-.fb-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.fb-back { display: none; color: var(--text-dim); font-size: 24px; line-height: 1; padding: 0 6px 2px 0; }
-.fb-crumbs { flex: 1; display: flex; align-items: baseline; gap: 2px; min-width: 0; overflow: hidden; white-space: nowrap; font-family: var(--mono); font-size: 13px; }
-.fb-crumb { color: var(--text-dim); padding: 2px 4px; border-radius: 4px; cursor: pointer; }
-.fb-crumb:hover { color: var(--accent); }
-.fb-crumb.is-here, .fb-crumb.is-here:hover { color: var(--text); cursor: default; }
-.fb-sep { color: var(--text-faint); user-select: none; }
-.fb-upload { flex: none; padding: 5px 12px; border: 1px solid var(--accent-dim); border-radius: 6px; background: var(--accent-dim); color: var(--ground); font-size: 13px; font-weight: 600; cursor: pointer; }
-.fb-upload:hover { background: var(--accent); border-color: var(--accent); }
-.fb-upload input { display: none; }
-.fb-mkdir { flex: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.fb-mkdir:hover { color: var(--accent); border-color: var(--accent-dim); }
+/* the folder: full width, 24 px from each edge (§X.5, §X.22) */
+.fb-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.fb-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-24); }
+.fb-ph { margin-bottom: 20px; } /* design-ok: §X.5, 20 px after the page heading's line */
+.fb-ph-h { display: flex; align-items: center; margin-bottom: var(--space-4); }
+.fb-ph-h h2 { margin: 0; }
 
-.fb-cols, .fb-row { display: grid; grid-template-columns: 18px 1fr 90px 140px 76px 20px; align-items: center; column-gap: 12px; padding: 0 14px; }
-.fb-cols { height: 28px; flex: none; border-bottom: 1px solid var(--line-soft); }
-.fb-r { text-align: right; }
-.fb-list { flex: 1; overflow-y: auto; }
-.fb-row { padding-top: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft); }
-.fb-row:hover { background: var(--panel); }
-.fb-row.is-dir { cursor: pointer; }
-.fb-icon { color: var(--text-faint); text-align: center; }
-.fb-row.is-dir .fb-icon { color: var(--accent); }
-.fb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb-size, .fb-row .fb-mtime { font-family: var(--mono); font-size: 11px; color: var(--text-dim); text-align: right; white-space: nowrap; }
-.fb-dl { color: var(--accent-dim); text-decoration: none; font-size: 12px; text-align: right; }
-.fb-dl:hover { color: var(--accent); }
-.fb-del { color: var(--text-faint); font-size: 12px; text-align: center; cursor: pointer; }
-.fb-del:hover { color: var(--danger); }
-.fb-empty { padding: 28px 14px; color: var(--text-dim); }
+/* the folder path, its item count and New folder (Alex, Dec 20: call 1 A, call 5 A) */
+.fb-pathrow { display: flex; align-items: center; gap: var(--space-12); min-height: var(--control-height); margin-bottom: var(--space-8); }
+.fb-path { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-4); overflow: hidden; white-space: nowrap; font: 400 13px/20px var(--sans); }
+.fb-path > :first-child { margin-left: calc(-1 * var(--space-4)); } /* the share's name on the content's left edge (§X.5) */
+.fb-step { flex: none; max-width: 240px; height: 24px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--text-dim); font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.fb-step:hover { color: var(--text); background: var(--panel-2); }
+.fb-step:focus:not(:focus-visible) { outline: none; }
+.fb-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.fb-here { min-width: 0; padding: 0 var(--space-4); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-sep { flex: none; color: var(--text-dim); }
+.fb-count { flex: none; color: var(--text-dim); font: 400 13px/20px var(--sans); }
 
-/* status line */
-.fb-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 30px; padding: 0 14px; flex: none; background: var(--panel); border-top: 1px solid var(--line); font-size: 12px; color: var(--text-dim); }
-.fb-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fb-status.is-err { color: var(--danger); }
-/* two classes: app.tokens' .lbl (uppercase, wide tracking) has the same weight and loads later; the address is copied, so it shows in its real case (rollout audit 2026-12-18, Files #16) */
-.fb-foot .fb-dav { flex: none; text-transform: none; letter-spacing: 0.04em; }
+/* New folder's popover: where the folder goes, above its field */
+.fb-where { margin: 0 0 var(--space-12); font: 400 13px/20px var(--sans); color: var(--text-dim); }
 
-/* narrow: one pane at a time */
-@media (max-width: 640px) {
-  .fb-side { width: 100%; border-right: 0; }
+/* the delete confirm, above the table (bench §5.6) */
+.fb-del { margin-bottom: var(--space-12); padding: var(--space-12) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel); }
+.fb-del p { margin: 0 0 var(--space-8); font: 400 13px/20px var(--sans); color: var(--text); }
+
+/* phones (§X.4): the shares are the first page; a share opens full screen */
+@media (max-width: 759px) {
   .fb-main { display: none; }
-  .fb.open .fb-side { display: none; }
+  .fb.open .nb-side { display: none; }
   .fb.open .fb-main { display: flex; }
-  .fb-back { display: block; }
-  .fb-cols, .fb-row { grid-template-columns: 18px 1fr 70px 70px 20px; }
-  .fb-mtime { display: none; }
+  .fb-scroll { padding: var(--space-16); }
 }

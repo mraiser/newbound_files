@@ -22,7 +22,7 @@ All commands live in the `files` control (`files.files`). The library and the co
 | `peerdav(nn_method, nn_path, nn_headers, nn_body)` | admin only | WebDAV adapter for `/files/peerdav/<uuid>/<path>` |
 | `resolve_path(path)` | admin only | The containment check every other command calls. Reads, writes and deletes nothing |
 
-The page also uses `peer.peers` (admin only) for the list of shares, and `app:home` and `app:tokens` for the title bar and colors.
+The page also uses `peer.peers` (admin only) for the list of shares, and Newbound's kit for everything you see: `app:header` for the header, and `app:ui` for the side list, the table, the states, the popover, the delete confirm, toasts and the banner.
 
 ## Paths
 
@@ -42,13 +42,14 @@ The core refuses any URL whose decoded path has a `..` component with `400 Bad r
 ## The page
 
 - **My share** calls `list_dir` through the generated `send_list_dir`. A peer's share calls `GET /peer/remote/<uuid>/files/list_dir`.
-- The list of shares is `peer.peers`, sorted with connected peers first, then by name, and reloaded every 15 s. Offline peers get no click handler.
-- **download** and **zip** are plain links to `get_file?path=` and `zip_dir?path=` with a `download` attribute (`<name>` and `<name>.zip`), under `/files/` or `/peer/remote/<uuid>/files/`.
-- **Upload** sends each file, one after the other, as `PUT /files/dav/<folder>/<name>`. So it goes through `dav`, which is admin only. The input is ignored while a peer is open, and the button is hidden.
-- **New folder** prompts for a name, refuses `/`, `\` and a leading `.` in the page, then calls `make_collection`.
-- ✕ asks to confirm, then calls `delete_path`. Folders have no ✕.
-- After every change, the page lists the folder again and puts the result in the status line.
-- At 640 px or less, the CSS shows one pane at a time. `.open` on `.fb` switches to the listing, and ‹ (`.fb-back`) removes it.
+- The list of shares is `peer.peers`, sorted with connected peers first, then by name, and reloaded every 15 s. It is drawn again only when a peer changed, and the keyboard stays on its row. Offline peers are `aria-disabled` and don't open.
+- **Download** and **Download as zip** in a row's ⋯ menu save `get_file?path=` and `zip_dir?path=` with a `download` attribute (`<name>` and `<name>.zip`), under `/files/` or `/peer/remote/<uuid>/files/`.
+- **Upload** (the header's page action) sends each file, one after the other, as `PUT /files/dav/<folder>/<name>`. So it goes through `dav`, which is admin only. The input is ignored while a peer is open, and the button is hidden (`setAction(null)`). While files go up the button says "Uploading…" (`setBusy`) and a press does nothing; it never looks disabled.
+- **New folder** opens a popover with the name rule under the field, refuses `/`, `\` and a leading `.` in the page, then calls `make_collection`. "Already exists" and refusals show on the field.
+- **Delete** in a file's ⋯ menu opens a type-the-name confirm above the table, then calls `delete_path`. Folders have no **Delete**.
+- After every change, the page lists the folder again. What worked is a toast; what failed stays where you were: on the field, in the confirm, or in the upload banner.
+- Under 760 px, the CSS shows one pane at a time. `.open` on `.fb` switches to the listing, and **Files** in the header (`nb-header-title`) removes it.
+- `?` opens "Files help" on the right (`#help`). Show details puts an ⓘ by **My share** with the drive address and the folder on disk.
 
 ## Peer access
 
@@ -150,6 +151,7 @@ Files has no settings of its own. Two core keys in `config.properties` matter:
 ## Limits and edge cases
 
 - One fixed shared folder. No setting chooses another.
+- The page needs a Newbound with the kit's version 5 (`app.ui` `ui.version` 5 or later, from mraiser/newbound#156): it uses the table's row icons, `ui.when`'s year and the header's `setAction` and `setBusy`. On an older Newbound it shows only "This app needs a newer Newbound on this device. Update Newbound in Peers." with **Open Peers** and **All apps**. If that Newbound's `app.ui` never starts the page, the same message shows after 8 seconds.
 - The page reaches a peer only through `peer.local`, so it needs `admin` on the peer. The same goes for `peerdav` GET. A `files`-only peer gets "Could not list this folder." in the page, and `403` "The peer has not put you in its files group" from the mount.
 - The page's friendly errors for a refused write ("this peer has not put you in its "files-write" group") never show. The page compares the message with `UNAUTHORIZED`, but the core sends `UNAUTHORIZED: <cmd>`.
 - **Upload** uses `dav`, so it's admin only, although `put_file` itself allows `files-write`.
@@ -174,17 +176,17 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `FILES-03` | Stop B; wait 15 s | B turns gray without a reload | *none* |
 | `FILES-04` | Open Files on an instance with no peers | "No peers yet. Connect to one in the Peers app." | *none* |
 | `FILES-05` | Put folders `b`, `a` and files `y.txt`, `x.txt` in the share | `a`, `b`, `x.txt`, `y.txt` with size and modified time | *none* |
-| `FILES-06` | Open `a`, then a folder inside it; click the share name in the path bar | Path bar grows by one part each time; clicking goes back to the top | *none* |
+| `FILES-06` | Open `a`, then a folder inside it; click the share name in the path | The path grows by one part each time; clicking goes back to the top | *none* |
 | `FILES-07` | Open a folder with one item, then an empty one | "1 item"; then "This folder is empty." | *none* |
-| `FILES-08` | List a 1,536-byte file | Size "1.5 KB"; modified as `YYYY-MM-DD HH:MM` local time | *none* |
-| `FILES-09` | Click **download** on `x.txt` | The browser saves `x.txt` with the same bytes | *none* |
-| `FILES-10` | Click **zip** on folder `a` in **My share**, then in B's share | Status "Zipping a…"; `a.zip` holds one folder `a` both times | *none* |
+| `FILES-08` | List a 1,536-byte file | Size "1.5 KB"; modified as `Dec 17, 14:05` local time (`ui.when`), with the year when it isn't this one | *none* |
+| `FILES-09` | ⋯ then **Download** on `x.txt` | The browser saves `x.txt` with the same bytes | *none* |
+| `FILES-10` | ⋯ then **Download as zip** on folder `a` in **My share**, then in B's share | "Zipping a."; `a.zip` holds one folder `a` both times | *none* |
 | `FILES-11` | **Upload** two files into `a` | "Uploaded 2 files"; both listed | *none* |
 | `FILES-12` | **Upload** a different `x.txt` into the same folder | The old `x.txt` is replaced, no question asked | *none* |
 | `FILES-13` | **New folder** `a/b`, then `.hidden` | "A folder name cannot contain a slash or start with a dot." both times | *none* |
 | `FILES-14` | **New folder** `a` where `a` exists | "a already exists" | *none* |
-| `FILES-15` | Click ✕ on `x.txt`; confirm | Confirmation names the file and share; `x.txt` is gone | *none* |
-| `FILES-16` | Open B's share | **Upload** and the WebDAV line are hidden; **New folder** and ✕ are shown | *none* |
+| `FILES-15` | ⋯ then **Delete** on `x.txt`; type `x.txt`; **Delete file** | The confirm names the file and share; `x.txt` is gone | *none* |
+| `FILES-16` | Open B's share | **Upload** and the drive address are hidden; **New folder** and **Delete** are shown | *none* |
 | `FILES-17` | Delete `runtime/files/shared`; open Files | The folder exists again and lists empty | *none* |
 | `FILES-18` | `GET /files/dav/%2e%2e/x`, `/files/dav/%2Fetc%2Fpasswd`, `/files/dav/%5Cetc%5Cpasswd` | Refused: `400` from the core for `..`, `403` from Files for the rest | I `containment-*`, W `source-encoded-traversal`, `destination-rejected-*` |
 | `FILES-19` | Add a link in the share that points outside; GET, PUT, COPY through it; zip its folder | `403` each time; the target outside is unchanged; the zip holds a link | I `symlink-read-rejected`, `symlink-write-rejected`, W `symlink-rejected-*` |
@@ -198,7 +200,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `FILES-27` | `COPY` and `MOVE` onto an existing name with `Overwrite: F`, then `T` | `412` and both unchanged; then `204` and replaced | W `copy-overwrite-f`, `copy-overwrite-t`, `move-overwrite-f`, `move-overwrite-t` |
 | `FILES-28` | Start a peer upload over an existing file and cut the stream | `400`; the old file is unchanged; no `.nbupload-*` left | *none* |
 | `FILES-29` | `LOCK`, `UNLOCK`, then `PROPFIND` with `Depth: infinity` | `405`, `405`, `501` | I `unsupported-lock`, `unsupported-unlock`, `invalid-depth` |
-| `FILES-30` | Open Files at 390 px wide; open a share; press ‹ | One pane at a time; **Modified** hidden; ‹ returns to the shares | *none* |
+| `FILES-30` | Open Files at 390 px wide; open a share; tap **Files** in the header | One pane at a time; **Modified** hidden; **Files** returns to the shares | *none* |
 | `FILES-31` | `PUT` a 65 MiB file to `/files/dav/` | `413`; nothing written | *none* |
 
 Seven of 31 features map to a test, all on the local WebDAV adapter. The page, zips, `peerdav` and peer streams have none. Some assertions predate later core changes and probably fail today: I `anonymous-json-existing-behavior` expects a signed-out `list_dir` to succeed, and the encoded `..` cases in I `containment-*` and W `source-encoded-traversal` expect `403` where the core now answers `400`.

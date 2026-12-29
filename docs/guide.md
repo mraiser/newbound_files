@@ -21,37 +21,39 @@ You can also open a share as a drive with WebDAV, a standard way to use a folder
 
 ### Browse a share
 
-1. Open **Files**. The list on the left shows **My share** first, then your peers. Online peers have a green dot. Offline peers are gray, and you can't open them.
-2. Click a share. Its top folder opens on the right.
-3. Click a folder to open it. The path bar above the list shows where you are. Click any part of it to go back to that folder.
+1. Open **Files**. The list on the left shows **My share** under THIS DEVICE, then your peers under PEERS. Online peers have a green dot. Offline peers are gray and say "offline", and you can't open them.
+2. Click a share. Its top folder opens on the right, under the share's name. The header shows it too: **Files ▸ My share**.
+3. Click a folder to open it, or press Enter on its row. The path above the list shows where you are. Click any part of it to go back to that folder. A long path keeps the share and the folder you're in, and folds the ones between into **…**.
 
-The status line at the bottom shows how many items the folder holds.
+The number of items the folder holds is at the right of the path, next to **New folder**.
+
+On a phone, the shares come first. Tap one to open it, and tap **Files** in the header to go back to the shares.
 
 ### Download a file or a folder
 
-- Click **download** next to a file.
-- Click **zip** next to a folder. The device that shares the folder builds the archive first, so a large folder takes a moment. The status line says "Zipping <name>… the download starts when the archive is ready."
+- Click ⋯ at the end of a file's row, then **Download**.
+- Click ⋯ at the end of a folder's row, then **Download as zip**. The device that shares the folder builds the archive first, so a large folder takes a moment. A note at the bottom says "Zipping <name>. The download starts when the archive is ready."
 
 ### Upload files
 
 Uploading works on **My share** only.
 
 1. Open the folder you want the files in.
-2. Click **Upload** and choose one or more files.
+2. Click **Upload** at the top and choose one or more files.
 
-The status line shows "Uploaded 2 files" when it's done, or which files failed and why. A file with the same name as one already in the folder replaces it, without asking.
+While it runs, **Upload** says **Uploading…** and a line under the header says "Uploading 1 of 2 · <name>". A note at the bottom says "Uploaded 2 files." when it's done. If any failed, the line stays with which files failed and why, until you click **Dismiss**. A file with the same name as one already in the folder replaces it, without asking.
 
 ### Create a folder
 
 1. Open the folder that should hold the new one.
-2. Click **New folder**, type a name and confirm.
+2. Click **New folder**, type a name and click **Create folder**.
 
-A name can't contain `/` or `\`, and it can't start with a dot.
+A name can't contain `/` or `\`, and it can't start with a dot. The rule is under the field.
 
 ### Delete a file
 
-1. Click ✕ next to the file.
-2. Confirm. This can't be undone.
+1. Click ⋯ at the end of the file's row, then **Delete**.
+2. Type the file's name and click **Delete file**. This can't be undone. **Cancel** or Escape leaves the file alone.
 
 The page deletes files only. To delete a folder, use a WebDAV drive (see below), or delete the files in it first.
 
@@ -92,21 +94,21 @@ With `basicauth=true`, the password goes unencrypted with every request. Use `12
 The list of shares
 
 - `FILES-01` The list on the left starts with **My share**, then every peer: online peers first, then in name order.
-- `FILES-02` An online peer has a green dot. An offline peer is gray and doesn't open.
+- `FILES-02` An online peer has a green dot. An offline peer is gray, says "offline", and doesn't open.
 - `FILES-03` The list of peers updates every 15 seconds.
 - `FILES-04` With no peers, the list says "No peers yet. Connect to one in the Peers app."
 
 Browsing
 
-- `FILES-05` A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**.
-- `FILES-06` Clicking a folder opens it. The path bar starts with the share's name, and clicking any part of it goes back to that folder.
-- `FILES-07` The status line shows the number of items ("1 item", "3 items"). An empty folder says "This folder is empty."
-- `FILES-08` Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `2026-12-17 14:05`, in your computer's time zone.
+- `FILES-05` A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**. A folder icon or a file icon comes before each name.
+- `FILES-06` Clicking a folder opens it. The path above the list starts with the share's name, and clicking any part of it goes back to that folder.
+- `FILES-07` The number of items shows next to the path ("1 item", "3 items"). An empty folder says "This folder is empty."
+- `FILES-08` Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `Dec 17, 14:05`, with the year for a file from another year (`Jun 3, 2024, 09:05`), in your computer's time zone.
 
 Downloading
 
-- `FILES-09` **download** next to a file saves it under its own name.
-- `FILES-10` **zip** next to a folder saves the folder as `<name>.zip`, built by the device that shares it.
+- `FILES-09` **Download** in a file's ⋯ menu saves it under its own name.
+- `FILES-10` **Download as zip** in a folder's ⋯ menu saves the folder as `<name>.zip`, built by the device that shares it.
 
 Changing a share
 
@@ -114,8 +116,8 @@ Changing a share
 - `FILES-12` An uploaded file replaces a file with the same name, without asking.
 - `FILES-13` **New folder** refuses a name with `/` or `\`, or one that starts with a dot: "A folder name cannot contain a slash or start with a dot."
 - `FILES-14` Creating a folder that already exists says "<name> already exists" and changes nothing.
-- `FILES-15` ✕ next to a file deletes it after you confirm. Folders have no ✕.
-- `FILES-16` While you browse a peer's share, **Upload** and the WebDAV line are hidden. **New folder** and ✕ stay, and the peer decides whether they work.
+- `FILES-15` **Delete** in a file's ⋯ menu deletes it after you type its name. Folders have no **Delete**.
+- `FILES-16` While you browse a peer's share, **Upload** and the drive address are hidden. **New folder** and **Delete** stay, and the peer decides whether they work.
 
 What a share can reach
 
@@ -141,7 +143,7 @@ WebDAV drives
 
 Everywhere
 
-- `FILES-30` On a screen 640 pixels wide or less, Files shows one side at a time. ‹ goes back to the shares, and **Modified** is hidden.
+- `FILES-30` On a screen narrower than 760 pixels, Files shows one side at a time. **Files** in the header goes back to the shares, and **Modified** is hidden.
 - `FILES-31` A file over 64 MiB can't be uploaded, from the page or from a drive.
 
 ## Your data

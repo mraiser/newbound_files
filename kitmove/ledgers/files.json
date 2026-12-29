@@ -1,0 +1,892 @@
+{
+ "app": "files",
+ "root": "files.files",
+ "follow": [],
+ "sources": {
+  "guide": "docs/guide.md",
+  "how": "docs/how-it-works.md",
+  "parity": null
+ },
+ "features": [
+  {
+   "id": "FILES-01",
+   "text": "The list on the left starts with **My share**, then every peer: online peers first, then in name order.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › shares",
+     "browser: files.mjs › peer-share",
+     "browser: files.mjs › keyboard",
+     "browser: files.mjs › peer-mixed"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.side"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-02",
+   "text": "An online peer has a green dot. An offline peer is gray and doesn't open.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › peer-share",
+     "browser: files.mjs › peer-offline"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.side"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-03",
+   "text": "The list of peers updates every 15 seconds.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › peer-offline"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files timer setInterval 15000 in openHelp"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-04",
+   "text": "With no peers, the list says \"No peers yet. Connect to one in the Peers app.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › shares"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.side",
+    "files.files link ../peer/index.html"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-05",
+   "text": "A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › browse",
+     "browser: files.mjs › peer-mixed"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files command files.list_dir(dynamic)",
+    "files.files kit_api ui.table"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-06",
+   "text": "Clicking a folder opens it. The path bar starts with the share's name, and clicking any part of it goes back to that folder.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › browse",
+     "browser: files.mjs › keyboard"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files command files.list_dir(dynamic)",
+    "files.files handler click (el)",
+    "files.files handler resize (window)",
+    "files.files kit_api ui.rowMenu"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-07",
+   "text": "The status line shows the number of items (\"1 item\", \"3 items\"). An empty folder says \"This folder is empty.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › shares",
+     "browser: files.mjs › states",
+     "browser: files.mjs › browse"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files command files.list_dir(dynamic)",
+    "files.files kit_api ui.loading",
+    "files.files kit_api ui.table"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-08",
+   "text": "Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `2026-12-17 14:05`, in your computer's time zone.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › browse"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.table"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-09",
+   "text": "**download** next to a file saves it under its own name.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › download",
+     "browser: files.mjs › peer-mixed"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.table"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-10",
+   "text": "**zip** next to a folder saves the folder as `<name>.zip`, built by the device that shares it.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › download",
+     "browser: files.mjs › peer-share"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.table",
+    "files.files kit_api ui.toast",
+    "files.files message Zipping "
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-11",
+   "text": "**Upload** sends one or more files into the open folder of **My share** and reports how many arrived, with the reason for each file that failed.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › upload"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files element input.fb-file",
+    "files.files handler change .fb-file",
+    "files.files handler nb-header-action .fb-hdr",
+    "files.files kit_api ui.banner",
+    "files.files kit_api ui.toast",
+    "files.files message Uploaded "
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-12",
+   "text": "An uploaded file replaces a file with the same name, without asking.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › upload"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files element input.fb-file",
+    "files.files handler change .fb-file"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-13",
+   "text": "**New folder** refuses a name with `/` or `\\`, or one that starts with a dot: \"A folder name cannot contain a slash or start with a dot.\"",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › new-folder"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files element button.nb-btn “New folder”",
+    "files.files handler click .fb-mkdir",
+    "files.files handler keydown (input)",
+    "files.files kit_api ui.clearFieldError",
+    "files.files kit_api ui.field",
+    "files.files kit_api ui.fieldError",
+    "files.files kit_api ui.pop",
+    "files.files message Created folder ",
+    "files.files shortcut Enter"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-14",
+   "text": "Creating a folder that already exists says \"<name> already exists\" and changes nothing.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › new-folder"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files element button.nb-btn “New folder”",
+    "files.files handler click .fb-mkdir",
+    "files.files handler keydown (input)",
+    "files.files kit_api ui.fieldError",
+    "files.files kit_api ui.pop",
+    "files.files kit_api ui.toast"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-15",
+   "text": "✕ next to a file deletes it after you confirm. Folders have no ✕.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › delete",
+     "browser: files.mjs › keyboard"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files kit_api ui.confirmDelete",
+    "files.files kit_api ui.table",
+    "files.files kit_api ui.toast",
+    "files.files message Deleted "
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-16",
+   "text": "While you browse a peer's share, **Upload** and the WebDAV line are hidden. **New folder** and ✕ stay, and the peer decides whether they work.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › details",
+     "browser: files.mjs › peer-share"
+    ],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-17",
+   "text": "Only the folder `runtime/files/shared` in the Newbound folder is shared. Files creates it the first time it's needed.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › shares"
+    ],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-18",
+   "text": "A path that tries to leave the share (`..`, an absolute path, `//`, control characters) is refused.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "I `containment-*`, W `source-encoded-traversal`, `destination-rejected-*`",
+    "why": "server side (resolve_path and the WebDAV adapter): tests/webdav-*-r1/verify.py, run by hand against a running instance"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-19",
+   "text": "Symbolic links in the share are never followed: reading or writing through one is refused, and **zip** stores a link as a link.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "I `symlink-read-rejected`, `symlink-write-rejected`, W `symlink-rejected-*`",
+    "why": "server side: the symlink cases in tests/webdav-*-r1/verify.py, run by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-20",
+   "text": "On a Windows device, names that Windows doesn't allow are refused: `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, a name that ends with a dot or a space, and the characters `< > : \" | ? *`.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "Windows only: by hand on a Windows device"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-21",
+   "text": "On this device, listing and downloading need the `files` group, creating folders and deleting need `files-write`, and **Upload** needs `admin`. Admins can do everything.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › non-admin",
+     "browser: files.mjs › signed-out"
+    ],
+    "note": "*none*"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-22",
+   "text": "A peer that mounts your share lists it with your `files` group and changes it with your `files-write` group. Downloading a file through that mount needs your `admin` group.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "a mount between two devices: by hand (rclone)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-23",
+   "text": "Your own share opens as a WebDAV drive at `/files/dav/`.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [
+     "browser: files.mjs › details"
+    ],
+    "note": "I `rclone-*`, `list-root`, `mkdir`, `upload`, `download`, `rename-file`, `copy-file`",
+    "why": "a WebDAV mount: tests/webdav-baseline-r1744/reproduce.sh and verify.py, run by hand"
+   },
+   "code": [
+    "files.files kit_api ui.infoButton"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-24",
+   "text": "A peer's share opens as a WebDAV drive at `/files/peerdav/<peer ID>/` on your own device. Every request travels over the encrypted peer connection.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "a peer's share as a drive: by hand (rclone over peerdav)"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-25",
+   "text": "Only an admin of your own device can mount. With `basicauth=true`, a WebDAV program that isn't signed in is asked for a user and password. Without it, the request is refused.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "R `anonymous-*`, W `anonymous-*`, I `anonymous-dav-write-boundary`",
+    "why": "WebDAV sign-in: tests/webdav-*-r1/verify.py, run by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-26",
+   "text": "Deleting a folder from a drive deletes everything in it. The share's top folder can't be deleted.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "W `recursive-delete-*`, I `recursive-delete`",
+    "why": "WebDAV DELETE: tests/webdav-write-r1/verify.py, run by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-27",
+   "text": "Copying or moving onto a name that exists follows the program's overwrite choice: replace it, or leave both sides as they are.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "W `copy-overwrite-f`, `copy-overwrite-t`, `move-overwrite-f`, `move-overwrite-t`",
+    "why": "WebDAV COPY and MOVE: tests/webdav-write-r1/verify.py, run by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-28",
+   "text": "An upload that fails or stops halfway never replaces the file that was there.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "a peer upload cut halfway: by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-29",
+   "text": "Locking a file (LOCK, UNLOCK) and listing more than one level at a time are refused.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "I `unsupported-lock`, `unsupported-unlock`, `invalid-depth`",
+    "why": "WebDAV LOCK and Depth: tests/webdav-integrated-r1/verify.py, run by hand"
+   },
+   "code": [],
+   "parity": []
+  },
+  {
+   "id": "FILES-30",
+   "text": "On a screen 640 pixels wide or less, Files shows one side at a time. ‹ goes back to the shares, and **Modified** is hidden.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "tested",
+    "refs": [
+     "browser: files.mjs › phone"
+    ],
+    "note": "*none*"
+   },
+   "code": [
+    "files.files handler change (ui.phone)",
+    "files.files handler nb-header-title .fb-hdr"
+   ],
+   "parity": []
+  },
+  {
+   "id": "FILES-31",
+   "text": "A file over 64 MiB can't be uploaded, from the page or from a drive.",
+   "sources": [
+    "docs"
+   ],
+   "test": {
+    "status": "manual",
+    "refs": [],
+    "note": "*none*",
+    "why": "a 65 MiB PUT: by hand (the listener's limit)"
+   },
+   "code": [],
+   "parity": []
+  }
+ ],
+ "parity_rows": [],
+ "parity_notes": [],
+ "code_review": {
+  "files.files command files.list_dir(dynamic)": [
+   "FILES-05",
+   "FILES-06",
+   "FILES-07"
+  ],
+  "files.files link ../peer/index.html": [
+   "FILES-04"
+  ],
+  "files.files element input.fb-file": [
+   "FILES-11",
+   "FILES-12"
+  ],
+  "files.files handler nb-header-title .fb-hdr": [
+   "FILES-30"
+  ],
+  "files.files handler nb-header-action .fb-hdr": [
+   "FILES-11"
+  ],
+  "files.files handler change (ui.phone)": [
+   "FILES-30"
+  ],
+  "files.files handler click (el)": [
+   "FILES-06"
+  ],
+  "files.files handler resize (window)": [
+   "FILES-06"
+  ],
+  "files.files handler click .fb-mkdir": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files handler keydown (input)": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files handler change .fb-file": [
+   "FILES-11",
+   "FILES-12"
+  ],
+  "files.files handler click (ME)": "internal: ? opens Files help on the right (the help task)",
+  "files.files handler nb-refresh (document)": "kit: after the connection bar's Back online. the page loads the shares and the folder again (§X.19)",
+  "files.files shortcut Enter": [
+   "FILES-13"
+  ],
+  "files.files timer setInterval 15000 in openHelp": [
+   "FILES-03"
+  ],
+  "files.files route #hash": "internal: #help opens Files help (the help task)",
+  "files.files kit_api ui.side": [
+   "FILES-01",
+   "FILES-02",
+   "FILES-04"
+  ],
+  "files.files kit_api ui.infoButton": [
+   "FILES-23"
+  ],
+  "files.files kit_api ui.rowMenu": [
+   "FILES-06"
+  ],
+  "files.files kit_api ui.table": [
+   "FILES-05",
+   "FILES-07",
+   "FILES-08",
+   "FILES-09",
+   "FILES-10",
+   "FILES-15"
+  ],
+  "files.files kit_api ui.toast": [
+   "FILES-10",
+   "FILES-11",
+   "FILES-14",
+   "FILES-15"
+  ],
+  "files.files kit_api ui.loading": [
+   "FILES-07"
+  ],
+  "files.files kit_api ui.when": "internal: the time in an error state's details",
+  "files.files kit_api ui.confirmDelete": [
+   "FILES-15"
+  ],
+  "files.files kit_api ui.field": [
+   "FILES-13"
+  ],
+  "files.files kit_api ui.fieldError": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files kit_api ui.clearFieldError": [
+   "FILES-13"
+  ],
+  "files.files kit_api ui.pop": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files kit_api ui.banner": [
+   "FILES-11"
+  ],
+  "files.files kit_api ui.drawer": "internal: Files help on the right (the help task)",
+  "files.files kit_api ui.route": "internal: #help opens Files help (the help task)",
+  "files.files message Zipping ": [
+   "FILES-10"
+  ],
+  "files.files message Deleted ": [
+   "FILES-15"
+  ],
+  "files.files message Created folder ": [
+   "FILES-13"
+  ],
+  "files.files message Uploaded ": [
+   "FILES-11"
+  ],
+  "files.files element button.nb-btn “New folder”": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files link ../app/index.html": "internal: on an older Newbound the page says it needs a newer one, with All apps and Open Peers (kit v1 \"Older peers\"); tasks old-newbound, no-ui-ready",
+  "files.files timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready",
+  "files.files handler nb-header-ready (document)": "internal: draws the header's path and Upload once the header is in, when app.ui's 3 s wait for it ran out first (ui.version 5 calls uiReady after the header); the 50 ms header poll it replaces is gone"
+ },
+ "contracts": [
+  {
+   "cmd": "app.alerts.away",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.kinds",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.alerts.read",
+   "sends": [],
+   "params": [
+    "seqs"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.alerts.since",
+   "sends": [],
+   "params": [
+    "seq"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.exec",
+   "sends": [
+    "args",
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "args",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.newlib",
+   "sends": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "params": [
+    "lib",
+    "readers",
+    "writers"
+   ],
+   "groups": "",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "app.app.read",
+   "sends": [
+    "id",
+    "lib"
+   ],
+   "params": [
+    "lib",
+    "id",
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "lib": "runtime",
+     "id": "metabot_applist_filters"
+    },
+    "admin": "err",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "app.https.secure_url",
+   "sends": [
+    "host"
+   ],
+   "params": [
+    "host"
+   ],
+   "groups": "anonymous",
+   "invoke": {
+    "args": {
+     "host": "127.0.0.1"
+    },
+    "admin": "ok",
+    "tester": "ok",
+    "anonymous": "ok"
+   }
+  },
+  {
+   "cmd": "dev.plugins.list_plugins",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": {
+    "args": {},
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "files.files.delete_path",
+   "sends": [],
+   "params": [
+    "path"
+   ],
+   "groups": "files-write",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "files.files.get_file",
+   "sends": [],
+   "params": [
+    "path"
+   ],
+   "groups": "files",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "files.files.list_dir",
+   "sends": [],
+   "params": [
+    "path"
+   ],
+   "groups": "files",
+   "invoke": {
+    "args": {
+     "path": ""
+    },
+    "admin": "ok",
+    "tester": "err",
+    "anonymous": "err"
+   }
+  },
+  {
+   "cmd": "files.files.make_collection",
+   "sends": [],
+   "params": [
+    "path"
+   ],
+   "groups": "files-write",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "files.files.zip_dir",
+   "sends": [],
+   "params": [
+    "path"
+   ],
+   "groups": "files",
+   "invoke": null,
+   "why": "not on the read-only list (SAFE_ARGS): it changes the device or needs set-up; the browser suite runs it on a disposable sandbox"
+  },
+  {
+   "cmd": "peer.peer.peers",
+   "sends": [],
+   "params": [],
+   "groups": "",
+   "invoke": null,
+   "why": "needs the peer library, which the contract test leaves out (LAN discovery); the browser suite covers it inside a private network"
+  }
+ ]
+}

@@ -1,0 +1,484 @@
+{
+ "root": "files.files",
+ "controls": [
+  {
+   "lib": "files",
+   "ctl": "files",
+   "id": "lgkjpt1a1acf6a36dh44",
+   "kit": false,
+   "shared": false,
+   "found": true,
+   "loaded_by": []
+  },
+  {
+   "lib": "app",
+   "ctl": "ui",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "files.files"
+   ]
+  },
+  {
+   "lib": "app",
+   "ctl": "header",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "files.files"
+   ]
+  }
+ ],
+ "items": {
+  "files.files command files.list_dir(dynamic)": {
+   "kind": "command",
+   "key": "files.list_dir",
+   "where": "files.files",
+   "line": 55,
+   "file": "js",
+   "near": "listDir",
+   "lib": "files",
+   "cmd": "list_dir",
+   "via": "send_",
+   "sent_params": "(dynamic)",
+   "note": "",
+   "shared": false,
+   "resolved": true,
+   "ctl": "files",
+   "declared_params": [
+    "path"
+   ],
+   "groups": "files",
+   "returntype": "JSONObject"
+  },
+  "files.files link ../peer/index.html": {
+   "kind": "link",
+   "key": "../peer/index.html",
+   "where": "files.files",
+   "line": 21,
+   "file": "js",
+   "near": "tooOld",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    21,
+    110
+   ]
+  },
+  "files.files link ../app/index.html": {
+   "kind": "link",
+   "key": "../app/index.html",
+   "where": "files.files",
+   "line": 21,
+   "file": "js",
+   "near": "tooOld",
+   "shared": false
+  },
+  "files.files handler nb-header-ready (document)": {
+   "kind": "handler",
+   "key": "nb-header-ready (document)",
+   "where": "files.files",
+   "line": 86,
+   "file": "js",
+   "near": "renderHeader",
+   "event": "nb-header-ready",
+   "target": "(document)",
+   "shared": false
+  },
+  "files.files handler nb-header-title .fb-hdr": {
+   "kind": "handler",
+   "key": "nb-header-title .fb-hdr",
+   "where": "files.files",
+   "line": 87,
+   "file": "js",
+   "near": "renderHeader",
+   "event": "nb-header-title",
+   "target": ".fb-hdr",
+   "shared": false
+  },
+  "files.files handler nb-header-action .fb-hdr": {
+   "kind": "handler",
+   "key": "nb-header-action .fb-hdr",
+   "where": "files.files",
+   "line": 91,
+   "file": "js",
+   "near": "renderHeader",
+   "event": "nb-header-action",
+   "target": ".fb-hdr",
+   "shared": false
+  },
+  "files.files handler change (ui.phone)": {
+   "kind": "handler",
+   "key": "change (ui.phone)",
+   "where": "files.files",
+   "line": 95,
+   "file": "js",
+   "near": "renderHeader",
+   "event": "change",
+   "target": "(ui.phone)",
+   "shared": false
+  },
+  "files.files handler click (el)": {
+   "kind": "handler",
+   "key": "click (el)",
+   "where": "files.files",
+   "line": 226,
+   "file": "js",
+   "near": "renderPath",
+   "event": "click",
+   "target": "(el)",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    226,
+    241
+   ]
+  },
+  "files.files handler resize (window)": {
+   "kind": "handler",
+   "key": "resize (window)",
+   "where": "files.files",
+   "line": 249,
+   "file": "js",
+   "near": "renderPath",
+   "event": "resize",
+   "target": "(window)",
+   "shared": false
+  },
+  "files.files handler click .fb-mkdir": {
+   "kind": "handler",
+   "key": "click .fb-mkdir",
+   "where": "files.files",
+   "line": 383,
+   "file": "js",
+   "near": "askDelete",
+   "event": "click",
+   "target": ".fb-mkdir",
+   "shared": false
+  },
+  "files.files handler keydown (input)": {
+   "kind": "handler",
+   "key": "keydown (input)",
+   "where": "files.files",
+   "line": 426,
+   "file": "js",
+   "near": "askDelete",
+   "event": "keydown",
+   "target": "(input)",
+   "shared": false
+  },
+  "files.files handler change .fb-file": {
+   "kind": "handler",
+   "key": "change .fb-file",
+   "where": "files.files",
+   "line": 450,
+   "file": "js",
+   "near": "uploadFile",
+   "event": "change",
+   "target": ".fb-file",
+   "shared": false
+  },
+  "files.files handler click (ME)": {
+   "kind": "handler",
+   "key": "click (ME)",
+   "where": "files.files",
+   "line": 506,
+   "file": "js",
+   "near": "openHelp",
+   "event": "click",
+   "target": "(ME)",
+   "shared": false
+  },
+  "files.files handler nb-refresh (document)": {
+   "kind": "handler",
+   "key": "nb-refresh (document)",
+   "where": "files.files",
+   "line": 517,
+   "file": "js",
+   "near": "openHelp",
+   "event": "nb-refresh",
+   "target": "(document)",
+   "shared": false
+  },
+  "files.files shortcut Enter": {
+   "kind": "shortcut",
+   "key": "Enter",
+   "where": "files.files",
+   "line": 427,
+   "file": "js",
+   "near": "askDelete",
+   "keyname": "Enter",
+   "shared": false
+  },
+  "files.files timer setTimeout 8000 in ready": {
+   "kind": "timer",
+   "key": "setTimeout 8000 in ready",
+   "where": "files.files",
+   "line": 26,
+   "file": "js",
+   "near": "ready",
+   "delay": "8000",
+   "shared": false
+  },
+  "files.files timer setInterval 15000 in openHelp": {
+   "kind": "timer",
+   "key": "setInterval 15000 in openHelp",
+   "where": "files.files",
+   "line": 522,
+   "file": "js",
+   "near": "openHelp",
+   "delay": "15000",
+   "shared": false
+  },
+  "files.files route #hash": {
+   "kind": "route",
+   "key": "#hash",
+   "where": "files.files",
+   "line": 500,
+   "file": "js",
+   "near": "openHelp",
+   "shared": false,
+   "count": 2,
+   "lines": [
+    500,
+    504
+   ]
+  },
+  "files.files kit_api ui.side": {
+   "kind": "kit_api",
+   "key": "ui.side",
+   "where": "files.files",
+   "line": 98,
+   "file": "js",
+   "near": "renderHeader",
+   "shared": false
+  },
+  "files.files kit_api ui.infoButton": {
+   "kind": "kit_api",
+   "key": "ui.infoButton",
+   "where": "files.files",
+   "line": 192,
+   "file": "js",
+   "near": "renderHeading",
+   "shared": false
+  },
+  "files.files kit_api ui.rowMenu": {
+   "kind": "kit_api",
+   "key": "ui.rowMenu",
+   "where": "files.files",
+   "line": 227,
+   "file": "js",
+   "near": "renderPath",
+   "shared": false
+  },
+  "files.files kit_api ui.table": {
+   "kind": "kit_api",
+   "key": "ui.table",
+   "where": "files.files",
+   "line": 255,
+   "file": "js",
+   "near": "renderPath",
+   "shared": false
+  },
+  "files.files kit_api ui.when": {
+   "kind": "kit_api",
+   "key": "ui.when",
+   "where": "files.files",
+   "line": 264,
+   "file": "js",
+   "near": "renderPath",
+   "shared": false,
+   "count": 3,
+   "lines": [
+    264,
+    313,
+    318
+   ]
+  },
+  "files.files kit_api ui.toast": {
+   "kind": "kit_api",
+   "key": "ui.toast",
+   "where": "files.files",
+   "line": 289,
+   "file": "js",
+   "near": "zip",
+   "shared": false,
+   "count": 4,
+   "lines": [
+    289,
+    366,
+    413,
+    486
+   ]
+  },
+  "files.files kit_api ui.loading": {
+   "kind": "kit_api",
+   "key": "ui.loading",
+   "where": "files.files",
+   "line": 302,
+   "file": "js",
+   "near": "go",
+   "shared": false
+  },
+  "files.files kit_api ui.confirmDelete": {
+   "kind": "kit_api",
+   "key": "ui.confirmDelete",
+   "where": "files.files",
+   "line": 355,
+   "file": "js",
+   "near": "askDelete",
+   "shared": false
+  },
+  "files.files kit_api ui.field": {
+   "kind": "kit_api",
+   "key": "ui.field",
+   "where": "files.files",
+   "line": 389,
+   "file": "js",
+   "near": "askDelete",
+   "shared": false
+  },
+  "files.files kit_api ui.fieldError": {
+   "kind": "kit_api",
+   "key": "ui.fieldError",
+   "where": "files.files",
+   "line": 395,
+   "file": "js",
+   "near": "askDelete",
+   "shared": false,
+   "count": 5,
+   "lines": [
+    395,
+    397,
+    408,
+    410,
+    418
+   ]
+  },
+  "files.files kit_api ui.clearFieldError": {
+   "kind": "kit_api",
+   "key": "ui.clearFieldError",
+   "where": "files.files",
+   "line": 401,
+   "file": "js",
+   "near": "askDelete",
+   "shared": false
+  },
+  "files.files kit_api ui.pop": {
+   "kind": "kit_api",
+   "key": "ui.pop",
+   "where": "files.files",
+   "line": 421,
+   "file": "js",
+   "near": "askDelete",
+   "shared": false
+  },
+  "files.files kit_api ui.banner": {
+   "kind": "kit_api",
+   "key": "ui.banner",
+   "where": "files.files",
+   "line": 459,
+   "file": "js",
+   "near": "uploadFile",
+   "shared": false
+  },
+  "files.files kit_api ui.drawer": {
+   "kind": "kit_api",
+   "key": "ui.drawer",
+   "where": "files.files",
+   "line": 498,
+   "file": "js",
+   "near": "openHelp",
+   "shared": false
+  },
+  "files.files kit_api ui.route": {
+   "kind": "kit_api",
+   "key": "ui.route",
+   "where": "files.files",
+   "line": 512,
+   "file": "js",
+   "near": "openHelp",
+   "shared": false
+  },
+  "files.files message Zipping ": {
+   "kind": "message",
+   "key": "Zipping ",
+   "where": "files.files",
+   "line": 289,
+   "file": "js",
+   "near": "zip",
+   "via": "toast",
+   "shared": false
+  },
+  "files.files message Deleted ": {
+   "kind": "message",
+   "key": "Deleted ",
+   "where": "files.files",
+   "line": 366,
+   "file": "js",
+   "near": "askDelete",
+   "via": "toast",
+   "shared": false
+  },
+  "files.files message Created folder ": {
+   "kind": "message",
+   "key": "Created folder ",
+   "where": "files.files",
+   "line": 413,
+   "file": "js",
+   "near": "askDelete",
+   "via": "toast",
+   "shared": false
+  },
+  "files.files message Uploaded ": {
+   "kind": "message",
+   "key": "Uploaded ",
+   "where": "files.files",
+   "line": 486,
+   "file": "js",
+   "near": "uploadFile",
+   "via": "toast",
+   "shared": false
+  },
+  "files.files element button.nb-btn “New folder”": {
+   "kind": "element",
+   "key": "button.nb-btn “New folder”",
+   "where": "files.files",
+   "file": "html",
+   "line": 16,
+   "tag": "button",
+   "elid": "",
+   "class": "nb-btn secondary fb-mkdir",
+   "role": "",
+   "name": "New folder",
+   "has_name": true,
+   "handlers": [
+    "click .fb-mkdir"
+   ],
+   "status": "handled",
+   "shared": false
+  },
+  "files.files element input.fb-file": {
+   "kind": "element",
+   "key": "input.fb-file",
+   "where": "files.files",
+   "file": "html",
+   "line": 24,
+   "tag": "input",
+   "elid": "",
+   "class": "fb-file",
+   "role": "",
+   "name": "",
+   "has_name": false,
+   "handlers": [
+    "change .fb-file"
+   ],
+   "status": "handled",
+   "shared": false
+  }
+ }
+}

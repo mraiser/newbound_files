@@ -1,20 +1,50 @@
 var me = this;
 var ME = $('#' + me.UUID)[0];
 
-me.ready = function(){
+// Files on the kit (DESIGN.md v1.15, the Files rollout design with Alex's
+// Dec 20 and Dec 22 answers): the shared header with Upload as the page
+// action, the shares in the kit's side list, the folder path as a row above
+// the kit's table (folders and files each with their icon), New folder in a
+// popover, Delete as a type-the-name confirm, and the states, toasts and
+// banner from app.ui. The commands and what they're sent are the same as
+// before.
+// On an older Newbound, whose app.ui lacks the parts this page uses (it needs
+// ui.version 5), the page says so in its own look, with Peers (where Newbound
+// is updated) and All apps one click away (docs/kit.md).
+function tooOld(){
+  if (ME.querySelector('.fb-old')) return;
+  ME.querySelector('.fb').hidden = true;
+  var d = document.createElement('div');
+  d.className = 'fb-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>Files</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// A Newbound so old that its app.ui never calls uiReady: say so after 8 s
+// rather than leave the page empty (and start anyway if it comes later).
+me.ready = function(){ setTimeout(function(){ if (!me.ui) tooOld(); }, 8000); };
+me.uiReady = function(ui){
+  if (!(ui.version >= 5)) { tooOld(); return; }
+  if (me.ui) return;
+  me.ui = ui;
+  var old = ME.querySelector('.fb-old'); if (old) old.remove();
+
   // peer '' = this instance's own share; otherwise the uuid of the peer being browsed
-  var state = { path: '', peer: '', peers: [] };
+  var state = { path: '', peer: '', peers: [], uploading: false };
 
-  var $app    = $(ME).find('.fb');
-  var $crumbs = $(ME).find('.fb-crumbs');
-  var $list   = $(ME).find('.fb-list');
-  var $status = $(ME).find('.fb-status');
-  var $upload = $(ME).find('.fb-file');
-  var $peers  = $(ME).find('.fb-peers');
-
-  function say(msg, isErr){
-    $status.text(msg || '').toggleClass('is-err', !!isErr);
-  }
+  var app     = ME.querySelector('.fb');
+  var hdrEl   = ME.querySelector('.fb-hdr');
+  var pathEl  = ME.querySelector('.fb-path');
+  var countEl = ME.querySelector('.fb-count');
+  var listEl  = ME.querySelector('.fb-list');
+  var waitEl  = ME.querySelector('.fb-wait');
+  var delEl   = ME.querySelector('.fb-del');
+  var phEl    = ME.querySelector('.fb-ph');
+  var mkdirEl = ME.querySelector('.fb-mkdir');
+  var fileEl  = ME.querySelector('.fb-file');
+  var bannersEl = ME.querySelector('.fb-banners');
+  app.hidden = false;
 
   // A peer's files commands are reached through the peer proxy, over the encrypted peer channel.
   function base(){
@@ -34,19 +64,72 @@ me.ready = function(){
     return state.peer;
   }
 
-  // ---- shares: mine, then every peer ----
+  // ---- the header: ⌂ Files ▸ <share> (Alex, Dec 20: call 1 A) ----
+  // On a phone the shares are the first page: there the title is last, and
+  // once a share is open, "Files" is the way back (§X.4).
+  // Upload is for your own share only (as before); while files go up it says
+  // "Uploading…" (§X.2: busy, never a disabled look).
+  var UPLOAD = { label: 'Upload', icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v5h16v-5"/></svg>' };
+  var shown = { action: 'upload', busy: false };
+  function renderHeader(){
+    var h = hdrEl.api;
+    if (!h) return;
+    var open = !ui.phone.matches || app.classList.contains('open');
+    h.setPath(open ? [{ label: shareName() }] : []);
+    var action = state.peer ? 'none' : 'upload';
+    if (action !== shown.action) { shown.action = action; shown.busy = false; h.setAction(action === 'upload' ? UPLOAD : null); }
+    var busy = action === 'upload' && state.uploading;
+    if (busy !== shown.busy) { shown.busy = busy; h.setBusy(busy ? 'Uploading…' : false); }
+  }
+  // uiReady comes once the header is in; if it didn't make it in 3 s, the
+  // header catches up when it does
+  document.addEventListener('nb-header-ready', renderHeader);
+  hdrEl.addEventListener('nb-header-title', function(){
+    if (ui.phone.matches) { app.classList.remove('open'); renderHeader(); var b = side.el.querySelector('.nb-row.on .nb-row-b'); if (b) b.focus(); }
+    else pick('');
+  });
+  hdrEl.addEventListener('nb-header-action', function(){
+    if (state.peer || state.uploading) return;
+    fileEl.click();
+  });
+  ui.phone.addEventListener('change', function(){ renderHeader(); renderPath(); });
+
+  // ---- shares: mine, then every peer (§X.4; Alex, Dec 20: call 3 A) ----
+  var side = ui.side(ME.querySelector('.fb-side'), {
+    label: 'Shares',
+    sections: [],
+    selected: '',
+    onSelect: function(r){
+      // an offline peer doesn't open: the picked row stays where it was
+      if (r.off) { side.select(state.peer); return; }
+      pick(r.id);
+    }
+  });
+  var noneEl = document.createElement('p');
+  noneEl.className = 'fb-none';
+  noneEl.innerHTML = 'No peers yet. Connect to one in the <a href="../peer/index.html">Peers</a> app.';
+
+  var drawn = null;
   function renderPeers(){
-    $peers.empty();
-    var row = function(id, name, on){
-      var $r = $('<div class="fb-peer"></div>').toggleClass('on', id === state.peer).toggleClass('off', !on);
-      $r.append($('<span class="fb-dot"></span>').toggleClass('on', on));
-      $r.append($('<span class="fb-peer-name"></span>').text(name));
-      if (on) $r.on('click', function(){ pick(id); });
-      $peers.append($r);
-    };
-    row('', 'My share', true);
-    state.peers.forEach(function(p){ row(p.id, p.name || p.id, !!p.connected); });
-    $(ME).find('.fb-none').attr('hidden', state.peers.length ? true : null);
+    var rows = state.peers.map(function(p){
+      var on = !!p.connected;
+      return { id: p.id, title: p.name || p.id, dot: on ? 'ok' : 'off', time: on ? '' : 'offline', off: !on };
+    });
+    var key = JSON.stringify(rows);
+    if (key === drawn) return;
+    drawn = key;
+    // the list redraws only when a peer changed, and keeps the keyboard on its row
+    var f = document.activeElement, keep = null;
+    if (f && side.el.contains(f) && f.closest('.nb-row')) keep = Array.prototype.indexOf.call(side.el.querySelectorAll('.nb-row-b'), f);
+    var sections = [{ label: 'This device', rows: [{ id: '', title: 'My share', dot: 'ok' }] }];
+    if (rows.length) sections.push({ label: 'Peers', rows: rows });
+    side.set(sections);
+    side.select(state.peer);
+    var btns = side.el.querySelectorAll('.nb-row-b');
+    rows.forEach(function(r, i){ if (r.off) btns[i + 1].setAttribute('aria-disabled', 'true'); });
+    noneEl.hidden = rows.length > 0;
+    side.list.appendChild(noneEl);
+    if (keep !== null && keep >= 0 && btns[keep]) btns[keep].focus();
   }
 
   function loadPeers(){
@@ -57,19 +140,20 @@ me.ready = function(){
       });
       state.peers = peers;
       renderPeers();
-      renderCrumbs(state.path); // the root crumb carries the peer's name
+      renderPath();   // the path's first step carries the peer's name
+      renderHeading();
+      renderHeader();
     });
   }
 
   function pick(id){
     state.peer = id;
-    $app.addClass('open');
-    $(ME).find('.fb-upload, .fb-dav').attr('hidden', id ? true : null); // uploads and the DAV mount are for your own share
-    renderPeers();
+    app.classList.add('open');
+    side.select(id);
+    closeDelete();
+    renderHeader();
     go('');
   }
-
-  $(ME).find('.fb-back').on('click', function(){ $app.removeClass('open'); });
 
   function fmtSize(n){
     if (n === null || n === undefined) return '';
@@ -79,22 +163,13 @@ me.ready = function(){
     return (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ' + u[i];
   }
 
-  function fmtTime(ms){
-    if (!ms) return '';
-    var d = new Date(ms);
-    if (isNaN(d.getTime())) return '';
-    var p = function(x){ return (x < 10 ? '0' : '') + x; };
-    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) +
-           ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-  }
-
   function joinPath(dir, name){
     if (!dir) return name;
     return dir.replace(/\/+$/, '') + '/' + name;
   }
 
   // The backend answers paths like "./agent"; strip the leading "./" so the
-  // breadcrumb shows "share / agent" and not "share / . / agent".
+  // path shows "share / agent" and not "share / . / agent".
   function cleanPath(p){
     var s = String(p || '').replace(/\\/g, '/');
     while (s.indexOf('./') === 0) s = s.slice(2);
@@ -102,128 +177,260 @@ me.ready = function(){
     return s === '.' ? '' : s;
   }
 
-  function renderCrumbs(p){
-    $crumbs.empty();
-    var parts = cleanPath(p).split('/').filter(function(s){ return s.length; });
-    var acc = '';
-    var add = function(label, target, here){
-      if ($crumbs.children().length) $crumbs.append('<span class="fb-sep">/</span>');
-      var $a = $('<a class="fb-crumb"></a>').text(label);
-      if (here) $a.addClass('is-here');
-      else $a.on('click', function(){ go(target); });
-      $crumbs.append($a);
+  // ---- the page heading, on a share's top folder only (§X.5) ----
+  function renderHeading(){
+    var top = state.path === '';
+    phEl.hidden = !top;
+    if (!top) return;
+    ME.querySelector('.fb-ph-t').textContent = shareName();
+    ME.querySelector('.fb-ph-p').textContent = state.peer ? 'Shared with you by ' + shareName() + '.'
+      : 'Your shared folder on this device. Peers you allow in Security can open it.';
+    // Show details (Alex, Dec 22: call 4): the drive address and the folder
+    // on disk, in the ⓘ by your share's name; a peer's share has none, as before
+    var spot = ME.querySelector('.fb-ph-i');
+    spot.replaceChildren();
+    if (!state.peer) spot.appendChild(ui.infoButton({
+      name: 'My share',
+      text: ['Open your share as a drive in a WebDAV program, like rclone or your file manager, with the drive address.',
+             'Only an admin of this device can open it as a drive.'],
+      details: [{ title: 'Drive address', value: location.origin + '/files/dav/' },
+                { title: 'Folder on disk', value: 'runtime/files/shared' }]
+    }));
+  }
+
+  // ---- the folder path: the share, then each folder; a long one keeps the
+  // share and the folder you're in, and folds the middle into "…" ----
+  function renderPath(){
+    var parts = cleanPath(state.path).split('/').filter(function(s){ return s.length; });
+    var draw = function(fold){
+      pathEl.replaceChildren();
+      var steps = [{ label: shareName(), target: '' }], acc = '';
+      parts.forEach(function(seg){ acc = acc ? acc + '/' + seg : seg; steps.push({ label: seg, target: acc }); });
+      var shown = steps;
+      if (fold && steps.length > 2) shown = [steps[0], { more: steps.slice(1, -1) }, steps[steps.length - 1]];
+      shown.forEach(function(s, i){
+        if (i > 0) {
+          var sep = document.createElement('span');
+          sep.className = 'fb-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '/';
+          pathEl.appendChild(sep);
+        }
+        var el;
+        if (s.more) {
+          el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'fb-step';
+          el.textContent = '…';
+          el.setAttribute('aria-label', 'More folders');
+          el.addEventListener('click', function(){
+            ui.rowMenu(el, s.more.map(function(m){ return { label: m.label, onClick: function(){ go(m.target); } }; }));
+          });
+        }
+        else if (i === shown.length - 1) {
+          el = document.createElement('span');
+          el.className = 'fb-here';
+          el.setAttribute('aria-current', 'location');
+          el.textContent = s.label;
+        }
+        else {
+          el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'fb-step';
+          el.textContent = s.label;
+          el.addEventListener('click', function(){ go(s.target); });
+        }
+        pathEl.appendChild(el);
+      });
     };
-    add(shareName(), '', parts.length === 0);
-    parts.forEach(function(seg, idx){
-      acc = acc ? acc + '/' + seg : seg;
-      add(seg, acc, idx === parts.length - 1);
-    });
+    draw(false);
+    if (pathEl.scrollWidth > pathEl.clientWidth + 1) draw(true);
   }
+  window.addEventListener('resize', renderPath);
 
-  function renderEntries(entries){
-    $list.empty();
-    if (!entries || !entries.length){
-      $list.append($('<div class="fb-empty"></div>').text('This folder is empty.'));
-      return;
+  // ---- the listing: the kit's table (§X.22) ----
+  // Folders and files are different kinds, so each row has its icon: the
+  // kit's folder, and a page for a file (the kit has no file icon yet).
+  var FILE_IC = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#d8dee6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><title>File</title><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4"/></svg>'); // design-ok: an <img> can't take currentColor; the kit's folder.svg stroke
+  var table = ui.table(listEl, {
+    name: 'files-list',
+    icon: function(e){ return e.isdir ? 'folder' : FILE_IC; },
+    columns: [
+      { id: 'name', label: 'Name' },
+      // a folder says so in words, where a file has its size
+      { id: 'size', label: 'Size', num: true, width: '120px', text: function(e){ return e.isdir ? 'Folder' : fmtSize(e.size); } },
+      // hidden on phones, as before (FILES-30)
+      // the kit's words for a time: "Dec 27, 10:02", with the year when it isn't this one
+      { id: 'mtime', label: 'Modified', num: true, width: '160px', text: function(e){ return ui.phone.matches || !e.mtime ? '' : ui.when(e.mtime); } }
+    ],
+    key: 'path',
+    rows: [],
+    open: function(e){ if (e.isdir) go(e.path); },
+    actions: function(e){
+      if (e.isdir) return [{ label: 'Download as zip', onClick: function(){ zip(e); } }];
+      return [{ label: 'Download', onClick: function(){ download(e); } },
+              { label: 'Delete', danger: true, onClick: function(){ askDelete(e); } }];
     }
-    entries.forEach(function(e){
-      var isDir = !!e.isdir;
-      var $row = $('<div class="fb-row"></div>').toggleClass('is-dir', isDir);
-      $row.append($('<span class="fb-icon"></span>').text(isDir ? '▸' : '·'));
-      $row.append($('<span class="fb-name"></span>').text(e.name));
-      $row.append($('<span class="fb-size"></span>').text(isDir ? '' : fmtSize(e.size)));
-      $row.append($('<span class="fb-mtime"></span>').text(fmtTime(e.mtime)));
-      if (isDir){
-        // the archive is built on the sharing machine, then downloaded like any file
-        $row.append($('<a class="fb-dl" title="Download this folder as a zip archive">zip</a>')
-          .attr('href', base() + 'zip_dir?path=' + encodeURIComponent(e.path))
-          .attr('download', e.name + '.zip')
-          .on('click', function(ev){ ev.stopPropagation(); say('Zipping ' + e.name + '… the download starts when the archive is ready.'); }));
-        $row.on('click', function(){ go(e.path); });
-      } else {
-        $row.append($('<a class="fb-dl">download</a>')
-          .attr('href', base() + 'get_file?path=' + encodeURIComponent(e.path))
-          .attr('download', e.name));
-        $row.append($('<a class="fb-del" title="Delete">✕</a>').on('click', function(){ removeFile(e); }));
-      }
-      $list.append($row);
-    });
+  });
+
+  function save(href, name){
+    var a = document.createElement('a');
+    a.href = href;
+    a.download = name;
+    a.hidden = true;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+  function download(e){ save(base() + 'get_file?path=' + encodeURIComponent(e.path), e.name); }
+  // the archive is built on the sharing machine, then downloaded like any file
+  function zip(e){
+    save(base() + 'zip_dir?path=' + encodeURIComponent(e.path), e.name + '.zip');
+    ui.toast('Zipping ' + e.name + '. The download starts when the archive is ready.');
   }
 
-  function go(p, completion){
+  var waiting = null;
+  function go(p){
     var peer = state.peer;
     state.path = cleanPath(p);
-    renderCrumbs(state.path);
-    say('Loading…');
+    closeDelete();
+    renderPath();
+    renderHeading();
+    countEl.textContent = '';
+    listEl.hidden = true;
+    if (waiting) waiting.done();
+    waiting = ui.loading(waitEl, 'Loading ' + shareName() + '…', { retry: function(){ go(state.path); } });
     listDir(state.path, function(result){
       if (peer !== state.peer) return; // another share was picked while this was in flight
+      if (waiting) { waiting.done(); waiting = null; }
+      listEl.hidden = false;
       if (!result || result.status !== 'ok'){
-        say((result && result.msg) || 'Could not list this folder.', true);
-        $list.empty().append($('<div class="fb-empty"></div>').text('Nothing to show.'));
+        var why = (result && result.msg) || 'Could not list this folder.';
+        table.setRows([]);
+        table.state(peer ? {
+          kind: 'peer', peer: shareName(), text: 'Can’t open ' + shareName() + '’s share.',
+          help: shareName() + ' may be offline, may not have Files, or hasn’t given this device its files group in Security.',
+          details: [{ title: 'Command', value: 'files.list_dir' }, { title: 'Answer', value: why }, { title: 'Time', value: ui.when(Date.now()) }],
+          retry: function(){ go(state.path); }
+        } : {
+          kind: 'error', text: 'Couldn’t open My share.',
+          help: why === 'UNAUTHORIZED' || /UNAUTHORIZED/.test(why) ? 'Your account isn’t in the files group on this device. Ask your Newbound admin.' : why,
+          details: [{ title: 'Command', value: 'files.list_dir' }, { title: 'Answer', value: why }, { title: 'Time', value: ui.when(Date.now()) }],
+          retry: function(){ go(state.path); }
+        });
         return;
       }
       var data = result.data || {};
       var entries = data.entries || [];
       state.path = cleanPath(data.path || state.path);
-      renderCrumbs(state.path);
-      renderEntries(entries);
-      if (completion && completion.message) say(completion.message, completion.isErr);
-      else say(entries.length + (entries.length === 1 ? ' item' : ' items'));
+      renderPath();
+      renderHeading();
+      table.setRows(entries);
+      if (!entries.length) table.state({ kind: 'empty', text: 'This folder is empty.',
+        help: state.peer ? 'Nothing has been put here yet.' : 'Upload files or make a folder here.' });
+      countEl.textContent = entries.length + (entries.length === 1 ? ' item' : ' items');
     });
   }
 
-  // Delete one file from the share being browsed. A peer's share needs its "files-write" group.
-  function removeFile(e){
-    if (!window.confirm('Delete "' + e.name + '" from ' + shareName() + '? This cannot be undone.')) return;
-    var peer = state.peer, directory = state.path;
-    say('Deleting ' + e.name + '…');
-    var done = function(msg, isErr){
-      if (peer !== state.peer) return;
-      go(directory, { message: msg, isErr: isErr });
-    };
-    $.getJSON(base() + 'delete_path', { path: e.path }).done(function(r){
-      var d = (r && r.data) || {};
-      if (!r || r.status !== 'ok' || d.status === 'err'){
-        var why = d.msg || (r && r.msg) || 'refused';
-        if (why === 'UNAUTHORIZED') why = peer ? 'this peer has not put you in its "files-write" group' : 'not allowed';
-        done('Could not delete ' + e.name + ': ' + why, true);
-      }
-      else done('Deleted ' + e.name);
-    }).fail(function(){
-      done('Could not delete ' + e.name + ': ' + (peer ? 'the peer is offline or has not put you in its "files-write" group' : 'request failed'), true);
-    });
+  // ---- Delete: a type-the-name confirm above the table (bench §5.6) ----
+  // A peer's share needs its "files-write" group.
+  var delFrom = null;
+  function closeDelete(){
+    delEl.hidden = true;
+    delEl.replaceChildren();
+    delFrom = null;
+  }
+  function askDelete(e){
+    closeDelete();
+    var peer = state.peer, directory = state.path, share = shareName();
+    delFrom = ME.querySelector('[aria-label="More for ' + CSS.escape(e.name) + '"]');
+    var q = document.createElement('p');
+    q.textContent = 'Delete ' + e.name + ' from ' + share + '? This can’t be undone.';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'nb-btn danger';
+    b.textContent = 'Delete file';
+    delEl.append(q, b);
+    delEl.hidden = false;
+    ui.confirmDelete(b, { name: e.name, label: 'Delete file', onDelete: function(done){
+      $.getJSON(base() + 'delete_path', { path: e.path }).done(function(r){
+        var d = (r && r.data) || {};
+        if (!r || r.status !== 'ok' || d.status === 'err'){
+          var why = d.msg || (r && r.msg) || 'refused';
+          if (why === 'UNAUTHORIZED') why = peer ? 'this peer has not put you in its "files-write" group' : 'not allowed';
+          done('Could not delete ' + e.name + ': ' + why);
+        }
+        else {
+          done();
+          closeDelete();
+          ui.toast('Deleted ' + e.name + '.');
+          if (peer === state.peer) go(directory);
+        }
+      }).fail(function(){
+        done('Could not delete ' + e.name + ': ' + (peer ? 'the peer is offline or has not put you in its "files-write" group' : 'request failed'));
+      });
+    } });
+    // Cancel or Escape brings the button back: then the whole confirm goes,
+    // and the keyboard goes back to the row's ⋯
+    new MutationObserver(function(){
+      if (!b.hidden && b.isConnected) { var from = delFrom; closeDelete(); if (from && from.isConnected) from.focus(); }
+    }).observe(b, { attributes: true, attributeFilter: ['hidden'] });
   }
 
-  // Create a folder in the directory being browsed. A peer's share needs its "files-write" group.
-  $(ME).find('.fb-mkdir').on('click', function(){
-    var name = window.prompt('New folder in ' + (state.path ? shareName() + ' / ' + state.path : shareName()) + ':', '');
-    if (name === null) return;
-    name = name.trim();
-    if (!name) return;
-    if (/[\/\\]/.test(name) || name.charAt(0) === '.'){
-      say('A folder name cannot contain a slash or start with a dot.', true);
-      return;
-    }
+  // ---- New folder: a popover with the name rule always shown (§X.11, §X.12) ----
+  // A peer's share needs its "files-write" group.
+  var RULE = 'No / or \\, and not starting with a dot.';
+  mkdirEl.addEventListener('click', function(){
     var peer = state.peer, directory = state.path;
-    say('Creating ' + name + '…');
-    var done = function(msg, isErr){
-      if (peer !== state.peer) return;
-      go(directory, { message: msg, isErr: isErr });
-    };
-    $.getJSON(base() + 'make_collection', { path: joinPath(directory, name) }).done(function(r){
-      var d = (r && r.data) || {};
-      if (!r || r.status !== 'ok' || d.status === 'err'){
-        var why = d.msg || (r && r.msg) || 'refused';
-        if (why === 'UNAUTHORIZED') why = peer ? 'this peer has not put you in its "files-write" group' : 'not allowed';
-        done('Could not create ' + name + ': ' + why, true);
+    var body = document.createElement('div');
+    var where = document.createElement('p');
+    where.className = 'fb-where';
+    where.textContent = 'In ' + (directory ? shareName() + ' / ' + directory.split('/').join(' / ') : shareName()) + '.';
+    var f = ui.field({ label: 'Folder name', help: RULE, autocomplete: 'off' });
+    body.append(where, f);
+    var input = f.input, busy = false;
+    var create = function(close){
+      if (busy) return;
+      var name = input.value.trim();
+      if (!name) { ui.fieldError(input, 'Type a name for the folder.'); return; }
+      if (/[\/\\]/.test(name) || name.charAt(0) === '.'){
+        ui.fieldError(input, 'A folder name cannot contain a slash or start with a dot.');
+        return;
       }
-      else if (d.created === false) done(name + ' already exists');
-      else done('Created folder ' + name);
-    }).fail(function(){
-      done('Could not create ' + name + ': ' + (peer ? 'the peer is offline or has not put you in its "files-write" group' : 'request failed'), true);
+      busy = true;
+      ui.clearFieldError(input);
+      $.getJSON(base() + 'make_collection', { path: joinPath(directory, name) }).done(function(r){
+        busy = false;
+        var d = (r && r.data) || {};
+        if (!r || r.status !== 'ok' || d.status === 'err'){
+          var why = d.msg || (r && r.msg) || 'refused';
+          if (why === 'UNAUTHORIZED') why = peer ? 'this peer has not put you in its "files-write" group' : 'not allowed';
+          ui.fieldError(input, 'Could not create ' + name + ': ' + why);
+        }
+        else if (d.created === false) ui.fieldError(input, name + ' already exists');
+        else {
+          close();
+          ui.toast('Created folder ' + name + '.');
+          if (peer === state.peer) go(directory);
+        }
+      }).fail(function(){
+        busy = false;
+        ui.fieldError(input, 'Could not create ' + name + ': ' + (peer ? 'the peer is offline or has not put you in its "files-write" group' : 'request failed'));
+      });
+    };
+    var pop = ui.pop(mkdirEl, { title: 'New folder', body: body, foot: [
+      { label: 'Cancel', kind: 'quiet' },
+      { label: 'Create folder', kind: 'main', onClick: function(close){ create(close); } }
+    ] });
+    if (!pop) return;
+    input.addEventListener('keydown', function(ev){
+      if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); create(pop.close); }
     });
+    input.focus();
   });
 
+  // ---- Upload: into the open folder of your own share (§X.12: a banner in
+  // the page while it runs, what failed stays there until you dismiss it) ----
   async function uploadFile(file, directory){
     var relative = joinPath(directory, file.name);
     var url = '/files/dav/' + relative.split('/').map(encodeURIComponent).join('/');
@@ -239,16 +446,21 @@ me.ready = function(){
     }
   }
 
-  $upload.on('change', async function(){
-    var files = Array.prototype.slice.call(this.files || []);
+  var upBanner = null;
+  fileEl.addEventListener('change', async function(){
+    var files = Array.prototype.slice.call(fileEl.files || []);
     if (!files.length || state.peer) return;
     var directory = state.path;
     var errors = [];
     var uploaded = 0;
-    $upload.prop('disabled', true);
-    say('Uploading ' + files.length + '…');
+    state.uploading = true;
+    renderHeader();
+    if (upBanner) upBanner.close();
+    upBanner = ui.banner(bannersEl, { text: '' });
     try {
-      for (var file of files){
+      for (var i = 0; i < files.length; i++){
+        var file = files[i];
+        upBanner.set('Uploading ' + (i + 1) + ' of ' + files.length + ' · ' + file.name, 'run');
         try {
           await uploadFile(file, directory);
           uploaded++;
@@ -259,19 +471,53 @@ me.ready = function(){
       }
     }
     finally {
-      $upload.prop('disabled', false).val('');
+      state.uploading = false;
+      fileEl.value = '';
+      renderHeader();
     }
-    var message;
     if (errors.length){
-      message = uploaded + ' of ' + files.length + ' uploaded. ' + errors.join(' | ');
+      var b = upBanner;
+      b.set(uploaded + ' of ' + files.length + ' uploaded. ' + errors.join(' | '), 'bad');
+      b.actions([{ label: 'Dismiss', kind: 'quiet', onClick: function(){ b.close(); if (upBanner === b) upBanner = null; } }]);
     }
     else {
-      message = 'Uploaded ' + uploaded + (uploaded === 1 ? ' file' : ' files');
+      upBanner.close();
+      upBanner = null;
+      ui.toast('Uploaded ' + uploaded + (uploaded === 1 ? ' file.' : ' files.'));
     }
-    go(directory, { message: message, isErr: errors.length > 0 });
+    if (!state.peer && state.path === directory) go(directory);
   });
 
+  // ---- ? opens Files' help on the right (#help), like Applications: the
+  // guide will show there, inside Newbound and offline (§X.13) ----
+  var helpDrawer = null;
+  function openHelp(){
+    if (helpDrawer) return;
+    var body = document.createElement('p');
+    body.textContent = 'Product and technical documentation will show here. It’s a work in progress.';
+    var d = ui.drawer({ title: 'Files help', body: body, from: ME.querySelector('.nb-hdr a[aria-label="Help"]'), onClose: function(){
+      if (helpDrawer === d) helpDrawer = null;
+      if (location.hash == '#help') history.replaceState(null, '', location.pathname + location.search);
+    } });
+    if (!d) return;
+    helpDrawer = d;
+    if (location.hash != '#help') history.replaceState(null, '', location.pathname + location.search + '#help');
+  }
+  ME.addEventListener('click', function(e){
+    var h = e.target.closest && e.target.closest('.nb-hdr a[aria-label="Help"]');
+    if (!h) return;
+    e.preventDefault();
+    if (helpDrawer) helpDrawer.close(); else openHelp();
+  });
+  ui.route(function(a){
+    if (a.help) openHelp();
+    else if (helpDrawer) helpDrawer.close();
+  });
+  // After the connection bar's "Back online." (§X.19) the folder loads again.
+  document.addEventListener('nb-refresh', function(){ loadPeers(); go(state.path); });
+
   renderPeers();
+  renderHeader();
   loadPeers();
   setInterval(loadPeers, 15000);
   go('');
