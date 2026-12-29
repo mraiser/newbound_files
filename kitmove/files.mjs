@@ -28,6 +28,10 @@ export const groups = {
   folders: { A: { apps: CORE } },
   remove: { A: { apps: CORE } },
   phone: { A: { apps: CORE } },
+  // changes who the tester is (their groups), so it gets a device of its own
+  who: { A: { apps: CORE } },
+  // Security turned off: everyone may do everything
+  nosec: { A: { apps: CORE, config: { security: 'off' } } },
   keys: { A: { apps: CORE } },
   // two devices, each an admin on the other (sandbox.pair)
   peers: { A: P, B: P, pair: [['A', 'B']] },
@@ -275,7 +279,7 @@ export const tasks = [
       await t.open(PAGE, { settle: 1500 });
       await seed(t, ['a'], {});
       await home(t);
-      t.expect(await visibleUpload(t), 'no Upload on My share');
+      await t.until(() => visibleUpload(t), 'Upload on My share');
       await openFolder(t, 'a');
       await upload(t, { 'one.txt': '1', 'two.txt': '22' });
       await t.see('Uploaded 2 files');
@@ -583,6 +587,51 @@ export const tasks = [
       const after = await t.eval(`(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&/^Upload$/.test((e.getAttribute('aria-label')||e.innerText||'').trim())); return b ? {busy:b.getAttribute('aria-busy'), disabled:b.disabled} : null;})()`);
       t.expect(after && after.busy !== 'true' && !after.disabled, 'Upload didn\'t come back: ' + JSON.stringify(after));
       await t.shot('uploaded');
+    },
+  },
+  {
+    id: 'upload-who', group: 'who', features: ['FILES-11', 'FILES-21'],
+    title: 'Upload shows only to someone the drive takes files from: an admin (files.dav has no other readers)',
+    run: async (t) => {
+      // Ask the drive itself who may write: the answer the page has to match.
+      const PUT = `fetch('/files/dav/who.txt',{method:'PUT',body:'x',credentials:'same-origin'}).then(r=>r.status)`;
+      const settled = async () => { await t.until(async () => READY.test(await text(t)), 'the page to say something'); await t.sleep(1500); };
+      // someone outside the files groups
+      await t.open(PAGE, { as: 'tester', settle: 1500 });
+      await settled();
+      t.expect((await t.eval(PUT)) === 403, 'the drive took a file from someone outside the files groups');
+      t.expect(!(await visibleUpload(t)), 'Upload shows to someone the drive refuses (not in the files groups)');
+      await t.shot('outside');
+      // in files and files-write, but not an admin: the drive still refuses
+      // them (it has no readers but admins)
+      const set = await t.http('A', '/security/setuser?id=tester&displayname=Test%20User&password=&groups=' + encodeURIComponent('["testers","files","files-write"]') + '&keepalive=null&address=null&port=null');
+      t.expect(set && set.status === 'ok', 'setup: putting the tester in files-write failed: ' + JSON.stringify(set));
+      await t.open(PAGE, { as: 'tester', settle: 1500 });
+      await settled();
+      const who = await t.eval(`fetch('../security/current_user').then(r=>r.json()).then(r=>r.data.groups.join(','))`);
+      t.expect(who === 'testers,files,files-write', 'setup: the tester\'s groups are ' + who);
+      t.expect((await t.eval(PUT)) === 403, 'the drive took a file from a files-write member who isn\'t an admin');
+      t.expect(!(await visibleUpload(t)), 'Upload shows to a files-write member the drive refuses');
+      await t.shot('files-write');
+      // signed out
+      await t.open(PAGE, { as: '', settle: 1500 });
+      await settled();
+      t.expect(!(await visibleUpload(t)), 'Upload shows with nobody signed in');
+      // an admin still gets it
+      await home(t);
+      await t.until(() => visibleUpload(t), 'Upload for an admin');
+      t.expect((await t.eval(PUT)) === 201, 'setup: the drive refused an admin');
+    },
+  },
+  {
+    id: 'upload-security-off', group: 'nosec', features: ['FILES-11'],
+    title: 'With Security turned off, anyone sees Upload (Security doesn\'t answer who they are)',
+    run: async (t) => {
+      await t.open(PAGE, { as: '', settle: 1500 });
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await t.until(async () => READY.test(await text(t)), 'the listing to load');
+      await t.until(() => visibleUpload(t), 'Upload with Security off');
+      await t.shot('security-off');
     },
   },
   // the theme rules every app on the kit keeps (core's themes.mjs)

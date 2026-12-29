@@ -112,7 +112,7 @@ Downloading
 
 Changing a share
 
-- `FILES-11` **Upload** sends one or more files into the open folder of **My share** and reports how many arrived, with the reason for each file that failed.
+- `FILES-11` **Upload** sends one or more files into the open folder of **My share** and reports how many arrived, with the reason for each file that failed. Only admins see it (anyone, when Security is turned off).
 - `FILES-12` An uploaded file replaces a file with the same name, without asking.
 - `FILES-13` **New folder** refuses a name with `/` or `\`, or one that starts with a dot: "A folder name cannot contain a slash or start with a dot."
 - `FILES-14` Creating a folder that already exists says "<name> already exists" and changes nothing.
@@ -160,7 +160,7 @@ Everywhere
 - Today, browsing a peer's share in the page needs your device to be in that peer's `admin` group. The `files` group alone isn't enough, because the page reaches the peer through `peer.local`, which only admins may call. Downloading from a peer's drive has the same limit.
 - The page can't upload to a peer. Use a WebDAV drive for that.
 - The page can't delete, rename, copy or move folders, and it can't rename files. A WebDAV drive can.
-- Users who aren't admins can't upload from the page: the upload is refused with "Forbidden". They also see only **My share** and "No peers yet", even when peers exist.
+- Users who aren't admins don't see **Upload**: the page uploads through the drive, which only admins may use. They also see only **My share** and "No peers yet", even when peers exist.
 - The listing doesn't update by itself, and there's no refresh button. Click a folder in the path bar, or the share in the list, to load it again.
 - There's no preview. Files download, they don't open in the browser.
 - Uploads are limited to 64 MiB per file. Downloads have no limit.
@@ -175,7 +175,7 @@ Everywhere
 | "Could not list this folder." on a peer's share | The peer is offline, doesn't have Files, or hasn't put your device in its `admin` group. Ask them to check **Security** on their device. |
 | "UNAUTHORIZED: list_dir" | Your user isn't in the `files` group on this device. Ask an admin to add it, or sign in as an admin. |
 | "No peers yet" although you have peers | Sign in as an admin. Only admins can see the list of peers. |
-| An upload fails with "Forbidden" | Sign in as an admin. Only admins can upload from the page. |
+| There's no **Upload** at the top of **My share** | Sign in as an admin. Only admins can upload from the page. |
 | A file over 64 MiB doesn't upload | Copy it into `runtime/files/shared` directly on the computer that shares it. |
 | "Could not delete <name>: UNAUTHORIZED: delete_path" | Your user needs the `files-write` group on the device that owns the share. |
 | The `.zip` file won't open | Open it in a text editor. If it mentions `zip`, install the `zip` program on the device that shares the folder. |
