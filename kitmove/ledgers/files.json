@@ -18,7 +18,9 @@
     "status": "tested",
     "refs": [
      "browser: files.mjs › shares",
-     "browser: files.mjs › peer-share"
+     "browser: files.mjs › peer-share",
+     "browser: files.mjs › keyboard",
+     "browser: files.mjs › peer-mixed"
     ],
     "note": "*none*"
    },
@@ -92,7 +94,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: files.mjs › browse"
+     "browser: files.mjs › browse",
+     "browser: files.mjs › peer-mixed"
     ],
     "note": "*none*"
    },
@@ -111,7 +114,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: files.mjs › browse"
+     "browser: files.mjs › browse",
+     "browser: files.mjs › keyboard"
     ],
     "note": "*none*"
    },
@@ -172,7 +176,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: files.mjs › download"
+     "browser: files.mjs › download",
+     "browser: files.mjs › peer-mixed"
     ],
     "note": "*none*"
    },
@@ -302,7 +307,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: files.mjs › delete"
+     "browser: files.mjs › delete",
+     "browser: files.mjs › keyboard"
     ],
     "note": "*none*"
    },
@@ -323,6 +329,7 @@
    "test": {
     "status": "tested",
     "refs": [
+     "browser: files.mjs › details",
      "browser: files.mjs › peer-share"
     ],
     "note": "*none*"
@@ -430,7 +437,9 @@
    ],
    "test": {
     "status": "manual",
-    "refs": [],
+    "refs": [
+     "browser: files.mjs › details"
+    ],
     "note": "I `rclone-*`, `list-root`, `mkdir`, `upload`, `download`, `rename-file`, `copy-file`",
     "why": "a WebDAV mount: tests/webdav-baseline-r1744/reproduce.sh and verify.py, run by hand"
    },

@@ -31,6 +31,9 @@ export const groups = {
   // two devices, each an admin on the other (sandbox.pair)
   peers: { A: P, B: P, pair: [['A', 'B']] },
   offline: { A: P, B: P, pair: [['A', 'B']] },
+  // B runs the other side of a check (--before): an old Files browsing a new
+  // one, and a new one browsing an old one
+  mixed: { A: P, B: { ...P, source: 'other' }, pair: [['A', 'B']] },
   ...themeGroups,
 };
 
@@ -353,6 +356,22 @@ export const tasks = [
       t.expect(!/files\/dav/i.test(await text(t)), 'the drive address shows on a peer\'s share');
       t.expect(await t.has('button', 'New folder'), 'no New folder on a peer\'s share');
       await t.shot('peer-share', { full: true });
+    },
+  },
+  {
+    id: 'peer-mixed', group: 'mixed', features: ['FILES-01', 'FILES-05', 'FILES-09'], timeout: 180,
+    title: 'A peer on the other version of Files: its share opens and downloads both ways',
+    run: async (t) => {
+      await t.open(PAGE, { on: 'B', settle: 1500 });
+      await seed(t, ['old'], { 'b.txt': 'from B' });
+      await home(t, { on: 'A' });
+      await t.until(async () => /\bB\b/.test(await text(t)), 'B in the list', 30000);
+      await pickShare(t, 'B');
+      await t.until(async () => JSON.stringify(await names(t)) === '["old","b.txt"]', "B's share listed", 30000);
+      const e = await saved(t, 'b.txt', '/^download$/i', 'Download');
+      const got = await t.eval(`fetch(${JSON.stringify(e.href)}).then(r=>r.text())`);
+      t.expect(got === 'from B', 'b.txt from B gave ' + JSON.stringify(got));
+      await t.shot('peer-mixed');
     },
   },
   {
