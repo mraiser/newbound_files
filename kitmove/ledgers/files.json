@@ -221,6 +221,7 @@
     "note": "*none*"
    },
    "code": [
+    "files.files command app.settings()",
     "files.files command security.current_user()",
     "files.files element input.fb-file",
     "files.files handler change .fb-file",
@@ -701,6 +702,9 @@
   "files.files command security.current_user()": [
    "FILES-11",
    "FILES-21"
+  ],
+  "files.files command app.settings()": [
+   "FILES-11"
   ]
  },
  "contracts": [

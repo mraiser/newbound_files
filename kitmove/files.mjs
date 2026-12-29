@@ -30,6 +30,8 @@ export const groups = {
   phone: { A: { apps: CORE } },
   // changes who the tester is (their groups), so it gets a device of its own
   who: { A: { apps: CORE } },
+  // Security turned off: everyone may do everything
+  nosec: { A: { apps: CORE, config: { security: 'off' } } },
   keys: { A: { apps: CORE } },
   // two devices, each an admin on the other (sandbox.pair)
   peers: { A: P, B: P, pair: [['A', 'B']] },
@@ -619,6 +621,17 @@ export const tasks = [
       await home(t);
       await t.until(() => visibleUpload(t), 'Upload for an admin');
       t.expect((await t.eval(PUT)) === 201, 'setup: the drive refused an admin');
+    },
+  },
+  {
+    id: 'upload-security-off', group: 'nosec', features: ['FILES-11'],
+    title: 'With Security turned off, anyone sees Upload (Security doesn\'t answer who they are)',
+    run: async (t) => {
+      await t.open(PAGE, { as: '', settle: 1500 });
+      if (await t.has('button', 'Not now')) await t.click('button', 'Not now');
+      await t.until(async () => READY.test(await text(t)), 'the listing to load');
+      await t.until(() => visibleUpload(t), 'Upload with Security off');
+      await t.shot('security-off');
     },
   },
   // the theme rules every app on the kit keeps (core's themes.mjs)

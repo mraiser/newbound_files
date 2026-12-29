@@ -72,18 +72,26 @@ me.uiReady = function(ui){
   // It shows only to someone who may upload. Files go up through your share's
   // drive (files.dav, /files/dav/), which takes them from an admin only: it
   // has no readers of its own, so even the files-write group can't (put_file
-  // alone would let them). So Upload shows once Security says you're an
-  // admin, and when Security doesn't answer (it's turned off on this device,
-  // and everyone may). The drive still checks every file.
+  // alone would let them). Or from anyone, when Security is turned off on
+  // this device. So Upload shows once Security says you're an admin; with
+  // nobody signed in, once app.settings says Security is off (it answers only
+  // an admin, or anyone when Security is off). The drive still checks every file.
   var UPLOAD = { label: 'Upload', icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v5h16v-5"/></svg>' };
   var shown = { action: 'none', busy: false };
   var mayUpload = false;
+  function letUpload(){ mayUpload = true; renderHeader(); }
   $.getJSON('../security/current_user').done(function(r){
     var u = r && r.status == 'ok' && r.data && typeof r.data == 'object' ? r.data : null;
-    var groups = u ? (Array.isArray(u.groups) ? u.groups : String(u.groups || '').split(',')) : [];
-    mayUpload = !u || groups.indexOf('admin') > -1;
-    renderHeader();
-  }).fail(function(){ mayUpload = true; renderHeader(); });
+    if (!u) { letUpload(); return; }   // Security didn't answer: the drive decides, as before
+    var groups = Array.isArray(u.groups) ? u.groups : String(u.groups || '').split(',');
+    if (groups.indexOf('admin') > -1) { letUpload(); return; }
+    if (String(u.username || u.id || '') !== 'anonymous') return;   // signed in, not an admin
+    $.getJSON('../app/settings', { settings: '{}' }).done(function(s){
+      var c = s && s.status == 'ok' && s.data && typeof s.data == 'object' ? s.data : null;
+      var on = c ? c.security : true;
+      if (c && (on === false || on === 'off' || on === 'false')) letUpload();
+    });
+  }).fail(letUpload);
   function renderHeader(){
     var h = hdrEl.api;
     if (!h) return;
