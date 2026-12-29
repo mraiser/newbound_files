@@ -1,6 +1,6 @@
 # How Files works
 
-Files is one library, `files`, compiled to its own crate. Every command works on one folder, `runtime/files/shared`, relative to the Newbound working directory, and every path goes through `resolve_path` first. The page at `/files/` calls the commands directly for **My share** and through `/peer/remote/<uuid>/files/<cmd>` for a peer. Two commands speak WebDAV over HTTP: `dav` for the local share and `peerdav` for a peer's share. `peerdav` turns each WebDAV request into peer calls, so the mount client only ever talks to its own device.
+Files is one library, `files`, compiled to its own crate. Every command works on one folder, `runtime/files/shared`, relative to the Newbound working directory, and every path goes through `resolve_path` first. The page at `/files/` calls the commands directly for **My share** and through this device's `peerdav` (`/files/peerdav/<uuid>/<path>`) for a peer. Two commands speak WebDAV over HTTP: `dav` for the local share and `peerdav` for a peer's share. `peerdav` turns each WebDAV request into peer calls, so the mount client only ever talks to its own device.
 
 Core commands used here are in [peer.md](https://github.com/mraiser/newbound/blob/master/docs/reference/peer.md) and [security.md](https://github.com/mraiser/newbound/blob/master/docs/reference/security.md).
 
@@ -19,7 +19,8 @@ All commands live in the `files` control (`files.files`). The library and the co
 | `delete_path(path)` | `files-write` | Deletes a file or an empty folder. Never recurses, never the share root |
 | `dav_tree(operation, source, destination, overwrite)` | `files-write` | Recursive `DELETE`, and `COPY` / `MOVE` with `Overwrite` `T` or `F` |
 | `dav(nn_method, nn_path, nn_headers, nn_body)` | admin only | WebDAV adapter for `/files/dav/<path>` |
-| `peerdav(nn_method, nn_path, nn_headers, nn_body)` | admin only | WebDAV adapter for `/files/peerdav/<uuid>/<path>` |
+| `peerdav(nn_method, nn_path, nn_headers, nn_body, nn_params)` | admin only | WebDAV adapter for `/files/peerdav/<uuid>/<path>`; the page's way to a peer too. GET `?zip=1` on a folder sends it as one zip |
+| `send_file(path, zip, nn_session)` | `files` | Streams a file, or a folder as a zip, back to the peer that asked; `peerdav` GET calls it on the peer |
 | `resolve_path(path)` | admin only | The containment check every other command calls. Reads, writes and deletes nothing |
 
 The page also uses `peer.peers` (admin only) for the list of shares, and Newbound's kit for everything you see: `app:header` for the header, and `app:ui` for the side list, the table, the states, the popover, the delete confirm, toasts and the banner.
@@ -41,9 +42,9 @@ The core refuses any URL whose decoded path has a `..` component with `400 Bad r
 
 ## The page
 
-- **My share** calls `list_dir` through the generated `send_list_dir`. A peer's share calls `GET /peer/remote/<uuid>/files/list_dir`.
+- **My share** calls `list_dir` through the generated `send_list_dir`. A peer's share sends `PROPFIND` (Depth 1) to `/files/peerdav/<uuid>/<path>` and reads the answer into the same entries (folders first, then files, by name). A `403` shows "<peer> hasn't shared its folder with this device."; no answer shows the kit's peer state.
 - The list of shares is `peer.peers`, sorted with connected peers first, then by name, and reloaded every 15 s. It is drawn again only when a peer changed, and the keyboard stays on its row. Offline peers are `aria-disabled` and don't open.
-- **Download** and **Download as zip** in a row's ⋯ menu save `get_file?path=` and `zip_dir?path=` with a `download` attribute (`<name>` and `<name>.zip`), under `/files/` or `/peer/remote/<uuid>/files/`.
+- **Download** and **Download as zip** in a row's ⋯ menu save `/files/get_file?path=` and `/files/zip_dir?path=` for **My share**, and `/files/peerdav/<uuid>/<path>` (with `?zip=1` for a folder) for a peer, with a `download` attribute (`<name>` and `<name>.zip`). **New folder** and **Delete** on a peer's share send `MKCOL` and `DELETE` there.
 - **Upload** (the header's page action) sends each file, one after the other, as `PUT /files/dav/<folder>/<name>`. So it goes through `dav`, which is admin only. The input is ignored while a peer is open, and the button is hidden (`setAction(null)`). It is hidden too for anyone `dav` would refuse: the header starts with no page action, and the page adds **Upload** (`setAction`) once `security.current_user` names an admin. With nobody signed in, it asks `app.settings` (which answers only an admin, or anyone when Security is turned off) and adds **Upload** when Security is off, since everyone may then. So it never shows and then goes. `dav` still checks every file. While files go up the button says "Uploading…" (`setBusy`) and a press does nothing; it never looks disabled.
 - **New folder** opens a popover with the name rule under the field, refuses `/`, `\` and a leading `.` in the page, then calls `make_collection`. "Already exists" and refusals show on the field.
 - **Delete** in a file's ⋯ menu opens a type-the-name confirm above the table, then calls `delete_path`. Folders have no **Delete**.
@@ -58,7 +59,7 @@ A peer's request runs on the sharing device under that peer's user record, with 
 There are two paths to a peer:
 
 1. **Direct calls.** `peerdav` calls the peer's `files.propfind`, `files.put_file`, `files.make_collection` and `files.dav_tree` with `peer.service.exec`. The peer checks `files` or `files-write`.
-2. **HTTP over the peer link.** The page (every call) and `peerdav` GET go through the peer's `peer.local`, which runs the request as a local HTTP request there. `peer.local` has empty readers, so the peer only accepts it from a device in its `admin` group.
+2. **HTTP over the peer link.** Only for a peer on an older Files, which has no `send_file`: `peerdav` GET then asks the peer's `peer.local` for `/files/get_file` or `/files/zip_dir`. `peer.local` has empty readers, so the peer accepts it only from a device in its `admin` group. With today's Files on both sides, Files never calls `peer.local`.
 
 So today a peer with only `files` can mount your share and list it, but can't download through the mount or browse it in the page.
 
@@ -101,7 +102,7 @@ Both adapters:
 
 `dav_tree` checks everything before it changes anything. `COPY` builds the whole tree in `.newbound-dav-staging-<id>` beside the destination. `MOVE` renames the source there, so it needs the same filesystem. An existing destination is renamed to `.newbound-dav-backup-<id>` and deleted only after the new one is in place. A failure renames things back where it can.
 
-`peerdav` GET and HEAD first run a Depth 0 PROPFIND on the peer for the length and type. GET then asks the peer's `peer.local` for `/files/get_file` and joins the returned stream as the response body. The peer ID `local` is a loopback onto this device's own share, for tests.
+`peerdav` GET and HEAD first run a Depth 0 PROPFIND on the peer for the length and type. GET then runs the peer's `send_file` (its `files` group), which opens a peer stream back to this device and pumps the file into it in 16 kB writes; `peerdav` joins that stream as the response body. With `?zip=1` on a folder, the peer zips it first, as `zip_dir` does, and removes the archive once sent. A peer on an older Files has no `send_file`: GET falls back to its `peer.local` (admin only). The peer ID `local` is a loopback onto this device's own share, for tests.
 
 ## Data
 
@@ -119,7 +120,7 @@ Files stores nothing else: no settings, no history, no index.
 ## Over the network
 
 - Nothing goes to any outside server.
-- Browsing, downloading and zipping a peer's folder travel over the encrypted peer link, through `peer.remote` on your device and `peer.local` on theirs.
+- Browsing, downloading and zipping a peer's folder travel over the encrypted peer link, through `peerdav` on your device and the peer's own Files commands (`propfind`, `send_file`, `make_collection`, `dav_tree`) on theirs.
 - A peer mount sends direct `peer.service.exec` calls and peer streams over the same link.
 - A file only leaves the device when someone with access downloads it.
 - WebDAV clients talk to their own device over plain HTTP. With `basicauth=true` the password is in every request. Mount at `127.0.0.1`.
@@ -152,7 +153,7 @@ Files has no settings of its own. Two core keys in `config.properties` matter:
 
 - One fixed shared folder. No setting chooses another.
 - The page needs a Newbound with the kit's version 5 (`app.ui` `ui.version` 5 or later, from mraiser/newbound#156): it uses the table's row icons, `ui.when`'s year and the header's `setAction` and `setBusy`. On an older Newbound it shows only "This app needs a newer Newbound on this device. Update Newbound in Peers." with **Open Peers** and **All apps**. If that Newbound's `app.ui` never starts the page, the same message shows after 8 seconds.
-- The page reaches a peer only through `peer.local`, so it needs `admin` on the peer. The same goes for `peerdav` GET. A `files`-only peer gets "Could not list this folder." in the page, and `403` "The peer has not put you in its files group" from the mount.
+- On a peer with an older Files (no `send_file`), downloads in the page and from a mount still need `admin` there; listing needs only `files`.
 - The page's friendly errors for a refused write ("this peer has not put you in its "files-write" group") never show. The page compares the message with `UNAUTHORIZED`, but the core sends `UNAUTHORIZED: <cmd>`.
 - **Upload** uses `dav`, so it's admin only, although `put_file` itself allows `files-write`.
 - A non-admin user's `peer.peers` call fails without a message, so the page shows only **My share** and "No peers yet".
@@ -192,7 +193,7 @@ Setup for every check unless it says otherwise: two Newbound instances, A and B,
 | `FILES-19` | Add a link in the share that points outside; GET, PUT, COPY through it; zip its folder | `403` each time; the target outside is unchanged; the zip holds a link | I `symlink-read-rejected`, `symlink-write-rejected`, W `symlink-rejected-*` |
 | `FILES-20` | On a Windows instance, `make_collection("CON")`, `("a.")`, `("a:b")` | All refused with a reason | *none* |
 | `FILES-21` | Sign in to A as a user with only `files`; list, then delete, then upload | List works; delete "UNAUTHORIZED: delete_path"; upload "Forbidden" | *none* |
-| `FILES-22` | Put A in B's `files` only (not `admin`); mount B's share on A; list, then copy a file out | Listing works; the download gets `403` | *none* |
+| `FILES-22` | Put A in B's `files` only (not `admin`); mount B's share on A; list, then copy a file out | Both work | K: `peer-files-only`, `peer-read-only`, `peer-files-write`, `peer-not-shared` |
 | `FILES-23` | Mount A's share with rclone at `/files/dav/`; list, mkdir, copy in, copy out, rename, delete | Every step works; bytes match | I `rclone-*`, `list-root`, `mkdir`, `upload`, `download`, `rename-file`, `copy-file` |
 | `FILES-24` | Mount B's share on A at `/files/peerdav/<B's uuid>/`; copy a file in and out | Same bytes on B and back on A | *none* |
 | `FILES-25` | `PROPFIND /files/dav/` with no credentials, with and without `basicauth=true` | `401` with `WWW-Authenticate: Basic`; then `403` | R `anonymous-*`, W `anonymous-*`, I `anonymous-dav-write-boundary` |

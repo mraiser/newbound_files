@@ -39,6 +39,10 @@ export const groups = {
   // B runs the other side of a check (--before): an old Files browsing a new
   // one, and a new one browsing an old one
   mixed: { A: P, B: { ...P, source: 'other' }, pair: [['A', 'B']] },
+  // B lets A in with fewer groups than admin (letA changes them in a task)
+  access1: { A: P, B: P, pair: [['A', 'B']] },
+  access2: { A: P, B: P, pair: [['A', 'B']] },
+  access3: { A: P, B: P, pair: [['A', 'B']] },
   ...themeGroups,
 };
 
@@ -193,6 +197,25 @@ async function upload(t, files) {
   await t.eval(`(()=>{const i=document.querySelector('input[type=file]'); const dt=new DataTransfer();
     for (const [n, body] of ${JSON.stringify(Object.entries(files))}) dt.items.add(new File([body], n, {type:'text/plain'}));
     i.files=dt.files; i.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+}
+
+// On B, give device A these groups instead of admin (the pairing makes each
+// an admin on the other), the way Security's Connected devices does.
+async function letA(t, groups) {
+  const a = await t.http('A', '/peer/info');
+  t.expect(a && a.data && a.data.uuid, 'setup: no peer info for A: ' + JSON.stringify(a));
+  const q = new URLSearchParams({ id: a.data.uuid, displayname: 'A', password: '', groups: JSON.stringify(groups),
+    keepalive: 'null', address: 'null', port: 'null' });
+  const r = await t.http('B', '/security/setuser?' + q);
+  t.expect(r && r.status === 'ok', 'setup: B could not set A\'s groups: ' + JSON.stringify(r));
+  const b = await t.http('B', '/peer/info');
+  return b.data.uuid;
+}
+// Open B's share on A's page, after B changed A's groups
+async function openB(t) {
+  await home(t, { on: 'A' });
+  await t.until(async () => /\bB\b/.test(await text(t)), 'B in the list', 30000);
+  await pickShare(t, 'B');
 }
 
 const visibleUpload = (t) => t.eval(`(()=>{const b=[...document.querySelectorAll('button,label,a')].find(e=>e.offsetParent&&/^upload$/i.test((e.getAttribute('aria-label')||e.innerText||'').trim())); return !!b;})()`);
@@ -380,7 +403,9 @@ export const tasks = [
       await t.until(async () => JSON.stringify(await names(t)) === '["docs","b.txt"]', "B's share listed", 30000);
       const e = await saved(t, 'b.txt', '/^download$/i', 'Download');
       const z = await saved(t, 'docs', '/^zip$/i', 'Download as zip');
-      t.expect(e.href.startsWith('/peer/remote/') && z.href.startsWith('/peer/remote/'), 'not through the peer: ' + JSON.stringify([e, z]));
+      // through the peer: the peer proxy (before) or this device's drive adapter for the peer (after)
+      const via = (h) => h.startsWith('/peer/remote/') || h.startsWith('/files/peerdav/');
+      t.expect(via(e.href) && via(z.href), 'not through the peer: ' + JSON.stringify([e, z]));
       const got = await t.eval(`fetch(${JSON.stringify(e.href)}).then(r=>r.text())`);
       t.expect(got === 'from B', 'b.txt from B gave ' + JSON.stringify(got));
       t.expect(!(await visibleUpload(t)), 'Upload shows on a peer\'s share');
@@ -419,6 +444,81 @@ export const tasks = [
       const p = await pathText(t);
       t.expect(/My share/.test(p) && !/\bB\b/.test(p), 'the offline peer opened: ' + p);
       await t.shot('peer-offline');
+    },
+  },
+  // ---- a peer's share without being the peer's admin (new: they fail before) ----
+  {
+    id: 'peer-files-only', group: 'access1', features: ['FILES-01', 'FILES-09', 'FILES-24'], timeout: 240,
+    title: 'A peer that gives this device only its files group: its share lists and downloads, a file and a zip, in the page and the drive',
+    run: async (t) => {
+      await t.open(PAGE, { on: 'B', settle: 1500 });
+      await seed(t, ['docs'], { 'b.txt': 'from B', 'docs/d.txt': 'deep' });
+      const bu = await letA(t, ['files']);
+      await openB(t);
+      await t.until(async () => JSON.stringify(await names(t)) === '["docs","b.txt"]', "B's share listed with the files group alone", 30000);
+      await t.shot('files-only');
+      const e = await saved(t, 'b.txt', '/^download$/i', 'Download');
+      const got = await t.eval(`fetch(${JSON.stringify(e.href)}).then(r=>r.text())`);
+      t.expect(got === 'from B', 'b.txt from B gave ' + JSON.stringify(got));
+      const z = await saved(t, 'docs', '/^zip$/i', 'Download as zip');
+      const pk = await t.eval(`fetch(${JSON.stringify(z.href)}).then(r=>r.arrayBuffer()).then(b=>String.fromCharCode(...new Uint8Array(b).slice(0,2)))`);
+      t.expect(pk === 'PK', 'the zip of docs is not a zip: ' + JSON.stringify(pk));
+      // the drive mount (rclone and the like) reads with the files group too
+      const drive = await t.eval(`fetch('/files/peerdav/${bu}/docs/d.txt').then(r=>r.text())`);
+      t.expect(drive === 'deep', 'the drive gave ' + JSON.stringify(drive));
+      await openFolder(t, 'docs');
+      await t.until(async () => JSON.stringify(await names(t)) === '["d.txt"]', 'docs listed', 15000);
+    },
+  },
+  {
+    id: 'peer-read-only', group: 'access1', features: ['FILES-14', 'FILES-15'], timeout: 180,
+    title: 'Only the files group: a new folder or a delete on the peer\'s share is refused, and says why',
+    run: async (t) => {
+      const bu = await letA(t, ['files']);
+      await openB(t);
+      await t.until(async () => (await names(t)).includes('b.txt'), "B's share listed", 30000);
+      await newFolder(t, 'nope');
+      await t.until(async () => /files-write/.test(await text(t)), 'the refusal to name files-write');
+      await t.shot('read-only-folder', { keepFocus: true });
+      await t.press('Escape');
+      await rowAction(t, 'b.txt', '/^✕$/', 'Delete');
+      await t.fill('textbox', /^Type/, 'b.txt');
+      await t.click('button', 'Delete file');
+      await t.until(async () => /files-write/.test(await text(t)), 'the delete refusal to name files-write');
+      const left = await t.eval(`fetch('/files/peerdav/${bu}/b.txt').then(r=>r.status)`);
+      t.expect(left === 200, 'b.txt is gone from B (or unreadable): ' + left);
+    },
+  },
+  {
+    id: 'peer-files-write', group: 'access2', features: ['FILES-14', 'FILES-15'], timeout: 240,
+    title: 'With files and files-write: a new folder and a delete on the peer\'s share work, without admin',
+    run: async (t) => {
+      await t.open(PAGE, { on: 'B', settle: 1500 });
+      await seed(t, [], { 'b.txt': 'from B', 'c.txt': 'c' });
+      await letA(t, ['files', 'files-write']);
+      await openB(t);
+      await t.until(async () => (await names(t)).includes('b.txt'), "B's share listed", 30000);
+      await newFolder(t, 'made');
+      await t.until(async () => (await names(t)).includes('made'), 'made on B');
+      await rowAction(t, 'b.txt', '/^✕$/', 'Delete');
+      await t.see('Delete b.txt from B?');
+      await t.fill('textbox', /^Type/, 'b.txt');
+      await t.click('button', 'Delete file');
+      await t.until(async () => !(await names(t)).includes('b.txt'), 'b.txt gone from B');
+      t.expect((await names(t)).includes('c.txt'), 'c.txt went too');
+    },
+  },
+  {
+    id: 'peer-not-shared', group: 'access3', features: ['FILES-01', 'FILES-02'], timeout: 180,
+    title: 'A peer that gives this device no files group: its share says, in plain words, that it isn\'t shared with this device',
+    run: async (t) => {
+      await letA(t, ['update']);
+      await openB(t);
+      await t.see("B hasn’t shared its folder with this device.");
+      t.expect((await names(t)).length === 0, 'files listed from a peer that shares nothing');
+      t.expect(!(await t.has('button', 'New folder')), 'New folder shows on a share that didn\'t open');
+      t.expect(!/Shared with you/.test(await text(t)), '"Shared with you" shows above "hasn\'t shared"');
+      await t.shot('not-shared');
     },
   },
   // ---- the kit's own: new with the move (they fail on the old page) ----
