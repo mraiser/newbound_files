@@ -621,7 +621,6 @@
   "files.files shortcut Enter": [
    "FILES-13"
   ],
-  "files.files timer setTimeout 50 in withHeader": "internal: waits for app:header's api before setting the path in the header",
   "files.files timer setInterval 15000 in openHelp": [
    "FILES-03"
   ],
@@ -694,7 +693,8 @@
    "FILES-14"
   ],
   "files.files link ../app/index.html": "internal: on an older Newbound the page says it needs a newer one, with All apps and Open Peers (kit v1 \"Older peers\"); tasks old-newbound, no-ui-ready",
-  "files.files timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready"
+  "files.files timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready",
+  "files.files handler nb-header-ready (document)": "internal: draws the header's path and Upload once the header is in, when app.ui's 3 s wait for it ran out first (ui.version 5 calls uiReady after the header); the 50 ms header poll it replaces is gone"
  },
  "contracts": [
   {

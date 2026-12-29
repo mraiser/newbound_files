@@ -1,15 +1,16 @@
 var me = this;
 var ME = $('#' + me.UUID)[0];
 
-// Files on the kit (DESIGN.md v1.14, the Files rollout design with Alex's
+// Files on the kit (DESIGN.md v1.15, the Files rollout design with Alex's
 // Dec 20 and Dec 22 answers): the shared header with Upload as the page
 // action, the shares in the kit's side list, the folder path as a row above
-// the kit's table, New folder in a popover, Delete as a type-the-name
-// confirm, and the states, toasts and banner from app.ui. The commands and
-// what they're sent are the same as before.
-// On an older Newbound (kit v1 "Older peers"), whose app.ui lacks the parts
-// this page uses, the page says so in its own look, with Peers (where
-// Newbound is updated) and All apps one click away.
+// the kit's table (folders and files each with their icon), New folder in a
+// popover, Delete as a type-the-name confirm, and the states, toasts and
+// banner from app.ui. The commands and what they're sent are the same as
+// before.
+// On an older Newbound, whose app.ui lacks the parts this page uses (it needs
+// ui.version 5), the page says so in its own look, with Peers (where Newbound
+// is updated) and All apps one click away (docs/kit.md).
 function tooOld(){
   if (ME.querySelector('.fb-old')) return;
   ME.querySelector('.fb').hidden = true;
@@ -24,7 +25,7 @@ function tooOld(){
 // rather than leave the page empty (and start anyway if it comes later).
 me.ready = function(){ setTimeout(function(){ if (!me.ui) tooOld(); }, 8000); };
 me.uiReady = function(ui){
-  if (!(ui.version >= 4)) { tooOld(); return; }
+  if (!(ui.version >= 5)) { tooOld(); return; }
   if (me.ui) return;
   me.ui = ui;
   var old = ME.querySelector('.fb-old'); if (old) old.remove();
@@ -43,7 +44,7 @@ me.uiReady = function(ui){
   var mkdirEl = ME.querySelector('.fb-mkdir');
   var fileEl  = ME.querySelector('.fb-file');
   var bannersEl = ME.querySelector('.fb-banners');
-  app.style.display = ''; app.hidden = false;
+  app.hidden = false;
 
   // A peer's files commands are reached through the peer proxy, over the encrypted peer channel.
   function base(){
@@ -66,21 +67,23 @@ me.uiReady = function(ui){
   // ---- the header: ⌂ Files ▸ <share> (Alex, Dec 20: call 1 A) ----
   // On a phone the shares are the first page: there the title is last, and
   // once a share is open, "Files" is the way back (§X.4).
-  function withHeader(fn, n){
-    if (hdrEl.api) return fn(hdrEl.api);
-    if ((n || 0) < 100) setTimeout(function(){ withHeader(fn, (n || 0) + 1); }, 50);
-  }
+  // Upload is for your own share only (as before); while files go up it says
+  // "Uploading…" (§X.2: busy, never a disabled look).
+  var UPLOAD = { label: 'Upload', icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v5h16v-5"/></svg>' };
+  var shown = { action: 'upload', busy: false };
   function renderHeader(){
+    var h = hdrEl.api;
+    if (!h) return;
     var open = !ui.phone.matches || app.classList.contains('open');
-    withHeader(function(h){ h.setPath(open ? [{ label: shareName() }] : []); });
-    // Upload is for your own share only (as before); it waits while one runs
-    var act = hdrEl.querySelector('.nb-hdr-action');
-    if (act) {
-      var hide = !!state.peer;
-      if (act.hidden !== hide) { act.hidden = hide; window.dispatchEvent(new Event('resize')); }
-      act.disabled = state.uploading;
-    }
+    h.setPath(open ? [{ label: shareName() }] : []);
+    var action = state.peer ? 'none' : 'upload';
+    if (action !== shown.action) { shown.action = action; shown.busy = false; h.setAction(action === 'upload' ? UPLOAD : null); }
+    var busy = action === 'upload' && state.uploading;
+    if (busy !== shown.busy) { shown.busy = busy; h.setBusy(busy ? 'Uploading…' : false); }
   }
+  // uiReady comes once the header is in; if it didn't make it in 3 s, the
+  // header catches up when it does
+  document.addEventListener('nb-header-ready', renderHeader);
   hdrEl.addEventListener('nb-header-title', function(){
     if (ui.phone.matches) { app.classList.remove('open'); renderHeader(); var b = side.el.querySelector('.nb-row.on .nb-row-b'); if (b) b.focus(); }
     else pick('');
@@ -158,15 +161,6 @@ me.uiReady = function(ui){
     var u = ['KB','MB','GB','TB'], i = -1, v = n;
     do { v = v / 1024; i++; } while (v >= 1024 && i < u.length - 1);
     return (v < 10 ? v.toFixed(1) : Math.round(v)) + ' ' + u[i];
-  }
-
-  function fmtTime(ms){
-    if (!ms) return '';
-    var d = new Date(ms);
-    if (isNaN(d.getTime())) return '';
-    var p = function(x){ return (x < 10 ? '0' : '') + x; };
-    return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) +
-           ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
   function joinPath(dir, name){
@@ -255,14 +249,19 @@ me.uiReady = function(ui){
   window.addEventListener('resize', renderPath);
 
   // ---- the listing: the kit's table (§X.22) ----
+  // Folders and files are different kinds, so each row has its icon: the
+  // kit's folder, and a page for a file (the kit has no file icon yet).
+  var FILE_IC = 'data:image/svg+xml;base64,' + btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#d8dee6" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><title>File</title><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v4h4"/></svg>'); // design-ok: an <img> can't take currentColor; the kit's folder.svg stroke
   var table = ui.table(listEl, {
     name: 'files-list',
+    icon: function(e){ return e.isdir ? 'folder' : FILE_IC; },
     columns: [
       { id: 'name', label: 'Name' },
       // a folder says so in words, where a file has its size
       { id: 'size', label: 'Size', num: true, width: '120px', text: function(e){ return e.isdir ? 'Folder' : fmtSize(e.size); } },
       // hidden on phones, as before (FILES-30)
-      { id: 'mtime', label: 'Modified', num: true, width: '160px', text: function(e){ return ui.phone.matches ? '' : fmtTime(e.mtime); } }
+      // the kit's words for a time: "Dec 27, 10:02", with the year when it isn't this one
+      { id: 'mtime', label: 'Modified', num: true, width: '160px', text: function(e){ return ui.phone.matches || !e.mtime ? '' : ui.when(e.mtime); } }
     ],
     key: 'path',
     rows: [],

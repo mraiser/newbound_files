@@ -41,7 +41,7 @@ Uploading works on **My share** only.
 1. Open the folder you want the files in.
 2. Click **Upload** at the top and choose one or more files.
 
-While it runs, a line under the header says "Uploading 1 of 2 · <name>". A note at the bottom says "Uploaded 2 files." when it's done. If any failed, the line stays with which files failed and why, until you click **Dismiss**. A file with the same name as one already in the folder replaces it, without asking.
+While it runs, **Upload** says **Uploading…** and a line under the header says "Uploading 1 of 2 · <name>". A note at the bottom says "Uploaded 2 files." when it's done. If any failed, the line stays with which files failed and why, until you click **Dismiss**. A file with the same name as one already in the folder replaces it, without asking.
 
 ### Create a folder
 
@@ -100,10 +100,10 @@ The list of shares
 
 Browsing
 
-- `FILES-05` A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**.
+- `FILES-05` A folder lists its folders first, then its files, with **Name**, **Size** and **Modified**. A folder icon or a file icon comes before each name.
 - `FILES-06` Clicking a folder opens it. The path above the list starts with the share's name, and clicking any part of it goes back to that folder.
 - `FILES-07` The number of items shows next to the path ("1 item", "3 items"). An empty folder says "This folder is empty."
-- `FILES-08` Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `2026-12-17 14:05`, in your computer's time zone.
+- `FILES-08` Sizes show in B, KB, MB, GB or TB. **Modified** shows the date and time like `Dec 17, 14:05`, with the year for a file from another year (`Jun 3, 2024, 09:05`), in your computer's time zone.
 
 Downloading
 

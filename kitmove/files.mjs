@@ -24,6 +24,7 @@ export const groups = {
   // each of these changes the share, so it gets a device of its own
   browse: { A: { apps: CORE } },
   upload: { A: { apps: CORE } },
+  icons: { A: { apps: CORE } },
   folders: { A: { apps: CORE } },
   remove: { A: { apps: CORE } },
   phone: { A: { apps: CORE } },
@@ -232,8 +233,9 @@ export const tasks = [
       t.expect(JSON.stringify(n) === JSON.stringify(['a', 'b', 'x.txt', 'y.txt']), 'the order is ' + JSON.stringify(n));
       await t.see('4 items');
       await t.see('1.5 KB');
-      const stamp = await t.eval(`/\\b\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}\\b/.test(document.body.innerText)`);
-      t.expect(stamp, 'no modified time like 2026-12-17 14:05');
+      // before the move "2026-12-17 14:05"; on the kit its words, "Dec 17, 14:05"
+      const stamp = await t.eval(`/\\b\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}\\b|\\b[A-Z][a-z]{2} \\d{1,2}(, \\d{4})?, \\d{2}:\\d{2}\\b/.test(document.body.innerText)`);
+      t.expect(stamp, 'no modified time like 2026-12-17 14:05 or Dec 17, 14:05');
       await t.shot('top', { full: true });
       await openFolder(t, 'a');
       t.expect(JSON.stringify(await names(t)) === JSON.stringify(['inner', 'one.txt']), 'a lists ' + JSON.stringify(await names(t)));
@@ -507,6 +509,80 @@ export const tasks = [
       finally { await t.shot('no-ui-ready'); }
       t.ctx.note = st;
       if (st === 'message') await oldSaysSo(t);
+    },
+  },
+  {
+    id: 'kit-v4', group: 'main', features: [],
+    title: 'On a Newbound whose kit is older than this page needs (ui.version 4), Files says it needs a newer one',
+    run: async (t) => {
+      await t.beforeLoad(`(()=>{Object.defineProperty(HTMLBodyElement.prototype,'ui',{configurable:true,get(){return this.__kmui},set(v){Object.defineProperty(v,'version',{configurable:true,get(){return 4},set(){}});this.__kmui=v;}});})()`);
+      await t.open(PAGE, { settle: 2500 });
+      const st = await t.until(async () => { const s = await text(t); return /needs a newer Newbound/.test(s) ? 'message' : (READY.test(s) ? 'works' : null); }, 'the page to draw', 15000);
+      await t.shot('kit-v4');
+      t.ctx.note = st === 'message' ? 'says it needs a newer Newbound' : 'works';
+      if (st === 'message') await oldSaysSo(t);
+    },
+  },
+  // ---------------------------------------------------------------- the kit's v5 pieces
+  {
+    id: 'icons', group: 'icons', features: ['FILES-05'],
+    title: 'Folders and files each have their own icon, 16 px, before the name',
+    run: async (t) => {
+      await t.open(PAGE, { settle: 1500 });
+      await seed(t, ['docs'], { 'notes.txt': 'n' });
+      await home(t);
+      const ic = await t.eval(`(()=>{const out={};
+        for (const n of ['docs','notes.txt']) { const c=__km.byText(n,{exact:true})[0]; let r=c; while(r&&r.tagName!=='TR'&&r.getAttribute('role')!=='button') r=r.parentElement;
+          const im=r?[...r.querySelectorAll('img,svg')].find(e=>e.offsetParent):null;
+          out[n]=im?{src:im.getAttribute('src')||'svg',w:Math.round(im.getBoundingClientRect().width),gap:Math.round(c.getBoundingClientRect().left-im.getBoundingClientRect().right)}:null; }
+        return out;})()`);
+      t.expect(ic.docs && /folder/.test(ic.docs.src), 'no folder icon on docs: ' + JSON.stringify(ic.docs));
+      t.expect(ic['notes.txt'] && !/folder/.test(ic['notes.txt'].src), 'no file icon on notes.txt: ' + JSON.stringify(ic['notes.txt']));
+      for (const n of ['docs', 'notes.txt']) if (ic[n]) {
+        t.expect(ic[n].w === 16, n + '\'s icon is ' + ic[n].w + ' px, not 16');
+        t.expect(ic[n].gap === 12, n + '\'s icon is ' + ic[n].gap + ' px from the name, not 12');
+      }
+      await t.shot('icons');
+    },
+  },
+  {
+    id: 'dates', group: 'main', features: ['FILES-05'],
+    title: 'Modified says when, with the year for a file from another year',
+    run: async (t) => {
+      const now = new Date(), y = now.getFullYear() - 2;
+      const old = new Date(y, 5, 3, 9, 5).getTime(), recent = new Date(now.getFullYear(), now.getMonth(), 1, 10, 2).getTime();
+      await t.intercept([{ cmd: 'files.list_dir', action: 'fulfill', body: { status: 'ok', data: { path: '', entries: [
+        { name: 'old.txt', path: 'old.txt', isdir: false, size: 10, mtime: old },
+        { name: 'new.txt', path: 'new.txt', isdir: false, size: 10, mtime: recent }] } } }]);
+      await home(t);
+      const s = await text(t);
+      // the kit's words ("Jun 3, 2024, 09:05"), or before the move "2024-06-03 09:05"
+      const yr = new RegExp('Jun 3, ' + y + ', 09:05|' + y + '-06-03 09:05');
+      t.expect(yr.test(s), 'the old file doesn\'t show ' + y + ', Jun 3, 09:05');
+      const mon = now.toLocaleString('en-US', { month: 'short' }), mm = String(now.getMonth() + 1).padStart(2, '0');
+      const cur = new RegExp(mon + ' 1, 10:02|' + now.getFullYear() + '-' + mm + '-01 10:02');
+      t.expect(cur.test(s), 'this year\'s file doesn\'t show ' + mon + ' 1, 10:02');
+      t.ctx.note = /Jun 3, /.test(s) ? 'the kit\'s words' : 'year-month-day';
+      await t.shot('dates');
+    },
+  },
+  {
+    id: 'upload-busy', group: 'upload', features: ['FILES-11'],
+    title: 'While files go up, Upload says "Uploading…" and is never shown disabled',
+    run: async (t) => {
+      await home(t);
+      await t.eval(`(()=>{window.__kmBusy=[]; new MutationObserver((ms)=>{for(const m of ms){const b=m.target; if(b.tagName!=='BUTTON') continue;
+        const n=(b.getAttribute('aria-label')||b.innerText||'').trim(); if(!/^Upload/.test(n)) continue;
+        window.__kmBusy.push({attr:m.attributeName, busy:b.getAttribute('aria-busy'), disabled:b.disabled, name:n});}})
+        .observe(document.body,{subtree:true,attributes:true,attributeFilter:['aria-busy','disabled','aria-label']}); return 0;})()`);
+      await upload(t, { 'busy.txt': 'b'.repeat(200000) });
+      await t.see('Uploaded 1 file');
+      const log = await t.eval('window.__kmBusy');
+      t.expect(log.some((x) => x.busy === 'true' && /^Uploading/.test(x.name)), 'Upload never said Uploading…: ' + JSON.stringify(log));
+      t.expect(!log.some((x) => x.disabled), 'Upload was shown disabled: ' + JSON.stringify(log));
+      const after = await t.eval(`(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&/^Upload$/.test((e.getAttribute('aria-label')||e.innerText||'').trim())); return b ? {busy:b.getAttribute('aria-busy'), disabled:b.disabled} : null;})()`);
+      t.expect(after && after.busy !== 'true' && !after.disabled, 'Upload didn\'t come back: ' + JSON.stringify(after));
+      await t.shot('uploaded');
     },
   },
   // the theme rules every app on the kit keeps (core's themes.mjs)
