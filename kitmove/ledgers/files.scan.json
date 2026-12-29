@@ -66,7 +66,7 @@
    "count": 2,
    "lines": [
     21,
-    110
+    123
    ]
   },
   "files.files link ../app/index.html": {
@@ -78,11 +78,31 @@
    "near": "tooOld",
    "shared": false
   },
+  "files.files command security.current_user()": {
+   "kind": "command",
+   "key": "security.current_user",
+   "where": "files.files",
+   "line": 81,
+   "file": "js",
+   "near": "shareName",
+   "lib": "security",
+   "cmd": "current_user",
+   "via": "url",
+   "sent_params": [],
+   "shared": false,
+   "resolved": true,
+   "ctl": "security",
+   "declared_params": [
+    "nn_sessionid"
+   ],
+   "groups": "anonymous",
+   "returntype": "JSONObject"
+  },
   "files.files handler nb-header-ready (document)": {
    "kind": "handler",
    "key": "nb-header-ready (document)",
    "where": "files.files",
-   "line": 86,
+   "line": 99,
    "file": "js",
    "near": "renderHeader",
    "event": "nb-header-ready",
@@ -93,7 +113,7 @@
    "kind": "handler",
    "key": "nb-header-title .fb-hdr",
    "where": "files.files",
-   "line": 87,
+   "line": 100,
    "file": "js",
    "near": "renderHeader",
    "event": "nb-header-title",
@@ -104,7 +124,7 @@
    "kind": "handler",
    "key": "nb-header-action .fb-hdr",
    "where": "files.files",
-   "line": 91,
+   "line": 104,
    "file": "js",
    "near": "renderHeader",
    "event": "nb-header-action",
@@ -115,7 +135,7 @@
    "kind": "handler",
    "key": "change (ui.phone)",
    "where": "files.files",
-   "line": 95,
+   "line": 108,
    "file": "js",
    "near": "renderHeader",
    "event": "change",
@@ -126,7 +146,7 @@
    "kind": "handler",
    "key": "click (el)",
    "where": "files.files",
-   "line": 226,
+   "line": 239,
    "file": "js",
    "near": "renderPath",
    "event": "click",
@@ -134,15 +154,15 @@
    "shared": false,
    "count": 2,
    "lines": [
-    226,
-    241
+    239,
+    254
    ]
   },
   "files.files handler resize (window)": {
    "kind": "handler",
    "key": "resize (window)",
    "where": "files.files",
-   "line": 249,
+   "line": 262,
    "file": "js",
    "near": "renderPath",
    "event": "resize",
@@ -153,7 +173,7 @@
    "kind": "handler",
    "key": "click .fb-mkdir",
    "where": "files.files",
-   "line": 383,
+   "line": 396,
    "file": "js",
    "near": "askDelete",
    "event": "click",
@@ -164,7 +184,7 @@
    "kind": "handler",
    "key": "keydown (input)",
    "where": "files.files",
-   "line": 426,
+   "line": 439,
    "file": "js",
    "near": "askDelete",
    "event": "keydown",
@@ -175,7 +195,7 @@
    "kind": "handler",
    "key": "change .fb-file",
    "where": "files.files",
-   "line": 450,
+   "line": 463,
    "file": "js",
    "near": "uploadFile",
    "event": "change",
@@ -186,7 +206,7 @@
    "kind": "handler",
    "key": "click (ME)",
    "where": "files.files",
-   "line": 506,
+   "line": 519,
    "file": "js",
    "near": "openHelp",
    "event": "click",
@@ -197,7 +217,7 @@
    "kind": "handler",
    "key": "nb-refresh (document)",
    "where": "files.files",
-   "line": 517,
+   "line": 530,
    "file": "js",
    "near": "openHelp",
    "event": "nb-refresh",
@@ -208,7 +228,7 @@
    "kind": "shortcut",
    "key": "Enter",
    "where": "files.files",
-   "line": 427,
+   "line": 440,
    "file": "js",
    "near": "askDelete",
    "keyname": "Enter",
@@ -228,7 +248,7 @@
    "kind": "timer",
    "key": "setInterval 15000 in openHelp",
    "where": "files.files",
-   "line": 522,
+   "line": 535,
    "file": "js",
    "near": "openHelp",
    "delay": "15000",
@@ -238,21 +258,21 @@
    "kind": "route",
    "key": "#hash",
    "where": "files.files",
-   "line": 500,
+   "line": 513,
    "file": "js",
    "near": "openHelp",
    "shared": false,
    "count": 2,
    "lines": [
-    500,
-    504
+    513,
+    517
    ]
   },
   "files.files kit_api ui.side": {
    "kind": "kit_api",
    "key": "ui.side",
    "where": "files.files",
-   "line": 98,
+   "line": 111,
    "file": "js",
    "near": "renderHeader",
    "shared": false
@@ -261,7 +281,7 @@
    "kind": "kit_api",
    "key": "ui.infoButton",
    "where": "files.files",
-   "line": 192,
+   "line": 205,
    "file": "js",
    "near": "renderHeading",
    "shared": false
@@ -270,7 +290,7 @@
    "kind": "kit_api",
    "key": "ui.rowMenu",
    "where": "files.files",
-   "line": 227,
+   "line": 240,
    "file": "js",
    "near": "renderPath",
    "shared": false
@@ -279,7 +299,7 @@
    "kind": "kit_api",
    "key": "ui.table",
    "where": "files.files",
-   "line": 255,
+   "line": 268,
    "file": "js",
    "near": "renderPath",
    "shared": false
@@ -288,38 +308,38 @@
    "kind": "kit_api",
    "key": "ui.when",
    "where": "files.files",
-   "line": 264,
+   "line": 277,
    "file": "js",
    "near": "renderPath",
    "shared": false,
    "count": 3,
    "lines": [
-    264,
-    313,
-    318
+    277,
+    326,
+    331
    ]
   },
   "files.files kit_api ui.toast": {
    "kind": "kit_api",
    "key": "ui.toast",
    "where": "files.files",
-   "line": 289,
+   "line": 302,
    "file": "js",
    "near": "zip",
    "shared": false,
    "count": 4,
    "lines": [
-    289,
-    366,
-    413,
-    486
+    302,
+    379,
+    426,
+    499
    ]
   },
   "files.files kit_api ui.loading": {
    "kind": "kit_api",
    "key": "ui.loading",
    "where": "files.files",
-   "line": 302,
+   "line": 315,
    "file": "js",
    "near": "go",
    "shared": false
@@ -328,7 +348,7 @@
    "kind": "kit_api",
    "key": "ui.confirmDelete",
    "where": "files.files",
-   "line": 355,
+   "line": 368,
    "file": "js",
    "near": "askDelete",
    "shared": false
@@ -337,7 +357,7 @@
    "kind": "kit_api",
    "key": "ui.field",
    "where": "files.files",
-   "line": 389,
+   "line": 402,
    "file": "js",
    "near": "askDelete",
    "shared": false
@@ -346,24 +366,24 @@
    "kind": "kit_api",
    "key": "ui.fieldError",
    "where": "files.files",
-   "line": 395,
+   "line": 408,
    "file": "js",
    "near": "askDelete",
    "shared": false,
    "count": 5,
    "lines": [
-    395,
-    397,
     408,
     410,
-    418
+    421,
+    423,
+    431
    ]
   },
   "files.files kit_api ui.clearFieldError": {
    "kind": "kit_api",
    "key": "ui.clearFieldError",
    "where": "files.files",
-   "line": 401,
+   "line": 414,
    "file": "js",
    "near": "askDelete",
    "shared": false
@@ -372,7 +392,7 @@
    "kind": "kit_api",
    "key": "ui.pop",
    "where": "files.files",
-   "line": 421,
+   "line": 434,
    "file": "js",
    "near": "askDelete",
    "shared": false
@@ -381,7 +401,7 @@
    "kind": "kit_api",
    "key": "ui.banner",
    "where": "files.files",
-   "line": 459,
+   "line": 472,
    "file": "js",
    "near": "uploadFile",
    "shared": false
@@ -390,7 +410,7 @@
    "kind": "kit_api",
    "key": "ui.drawer",
    "where": "files.files",
-   "line": 498,
+   "line": 511,
    "file": "js",
    "near": "openHelp",
    "shared": false
@@ -399,7 +419,7 @@
    "kind": "kit_api",
    "key": "ui.route",
    "where": "files.files",
-   "line": 512,
+   "line": 525,
    "file": "js",
    "near": "openHelp",
    "shared": false
@@ -408,7 +428,7 @@
    "kind": "message",
    "key": "Zipping ",
    "where": "files.files",
-   "line": 289,
+   "line": 302,
    "file": "js",
    "near": "zip",
    "via": "toast",
@@ -418,7 +438,7 @@
    "kind": "message",
    "key": "Deleted ",
    "where": "files.files",
-   "line": 366,
+   "line": 379,
    "file": "js",
    "near": "askDelete",
    "via": "toast",
@@ -428,7 +448,7 @@
    "kind": "message",
    "key": "Created folder ",
    "where": "files.files",
-   "line": 413,
+   "line": 426,
    "file": "js",
    "near": "askDelete",
    "via": "toast",
@@ -438,7 +458,7 @@
    "kind": "message",
    "key": "Uploaded ",
    "where": "files.files",
-   "line": 486,
+   "line": 499,
    "file": "js",
    "near": "uploadFile",
    "via": "toast",

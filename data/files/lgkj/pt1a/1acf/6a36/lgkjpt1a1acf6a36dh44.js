@@ -69,14 +69,27 @@ me.uiReady = function(ui){
   // once a share is open, "Files" is the way back (§X.4).
   // Upload is for your own share only (as before); while files go up it says
   // "Uploading…" (§X.2: busy, never a disabled look).
+  // It shows only to someone who may upload. Files go up through your share's
+  // drive (files.dav, /files/dav/), which takes them from an admin only: it
+  // has no readers of its own, so even the files-write group can't (put_file
+  // alone would let them). So Upload shows once Security says you're an
+  // admin, and when Security doesn't answer (it's turned off on this device,
+  // and everyone may). The drive still checks every file.
   var UPLOAD = { label: 'Upload', icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v5h16v-5"/></svg>' };
-  var shown = { action: 'upload', busy: false };
+  var shown = { action: 'none', busy: false };
+  var mayUpload = false;
+  $.getJSON('../security/current_user').done(function(r){
+    var u = r && r.status == 'ok' && r.data && typeof r.data == 'object' ? r.data : null;
+    var groups = u ? (Array.isArray(u.groups) ? u.groups : String(u.groups || '').split(',')) : [];
+    mayUpload = !u || groups.indexOf('admin') > -1;
+    renderHeader();
+  }).fail(function(){ mayUpload = true; renderHeader(); });
   function renderHeader(){
     var h = hdrEl.api;
     if (!h) return;
     var open = !ui.phone.matches || app.classList.contains('open');
     h.setPath(open ? [{ label: shareName() }] : []);
-    var action = state.peer ? 'none' : 'upload';
+    var action = state.peer || !mayUpload ? 'none' : 'upload';
     if (action !== shown.action) { shown.action = action; shown.busy = false; h.setAction(action === 'upload' ? UPLOAD : null); }
     var busy = action === 'upload' && state.uploading;
     if (busy !== shown.busy) { shown.busy = busy; h.setBusy(busy ? 'Uploading…' : false); }
@@ -89,7 +102,7 @@ me.uiReady = function(ui){
     else pick('');
   });
   hdrEl.addEventListener('nb-header-action', function(){
-    if (state.peer || state.uploading) return;
+    if (state.peer || state.uploading || !mayUpload) return;
     fileEl.click();
   });
   ui.phone.addEventListener('change', function(){ renderHeader(); renderPath(); });
@@ -449,7 +462,7 @@ me.uiReady = function(ui){
   var upBanner = null;
   fileEl.addEventListener('change', async function(){
     var files = Array.prototype.slice.call(fileEl.files || []);
-    if (!files.length || state.peer) return;
+    if (!files.length || state.peer || !mayUpload) return;
     var directory = state.path;
     var errors = [];
     var uploaded = 0;
