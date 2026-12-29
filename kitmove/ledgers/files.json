@@ -22,7 +22,9 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.side"
+   ],
    "parity": []
   },
   {
@@ -39,7 +41,9 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.side"
+   ],
    "parity": []
   },
   {
@@ -56,7 +60,7 @@
     "note": "*none*"
    },
    "code": [
-    "files.files timer setInterval 15000 in uploadFile"
+    "files.files timer setInterval 15000 in openHelp"
    ],
    "parity": []
   },
@@ -74,7 +78,7 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element a “Peers”",
+    "files.files kit_api ui.side",
     "files.files link ../peer/index.html"
    ],
    "parity": []
@@ -93,7 +97,8 @@
     "note": "*none*"
    },
    "code": [
-    "files.files command files.list_dir(dynamic)"
+    "files.files command files.list_dir(dynamic)",
+    "files.files kit_api ui.table"
    ],
    "parity": []
   },
@@ -111,7 +116,10 @@
     "note": "*none*"
    },
    "code": [
-    "files.files command files.list_dir(dynamic)"
+    "files.files command files.list_dir(dynamic)",
+    "files.files handler click (el)",
+    "files.files handler resize (window)",
+    "files.files kit_api ui.rowMenu"
    ],
    "parity": []
   },
@@ -131,7 +139,9 @@
     "note": "*none*"
    },
    "code": [
-    "files.files command files.list_dir(dynamic)"
+    "files.files command files.list_dir(dynamic)",
+    "files.files kit_api ui.loading",
+    "files.files kit_api ui.table"
    ],
    "parity": []
   },
@@ -148,7 +158,9 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.table"
+   ],
    "parity": []
   },
   {
@@ -164,7 +176,9 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.table"
+   ],
    "parity": []
   },
   {
@@ -181,7 +195,11 @@
     ],
     "note": "*none*"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.table",
+    "files.files kit_api ui.toast",
+    "files.files message Zipping "
+   ],
    "parity": []
   },
   {
@@ -198,7 +216,12 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element input.fb-file"
+    "files.files element input.fb-file",
+    "files.files handler change .fb-file",
+    "files.files handler nb-header-action .fb-hdr",
+    "files.files kit_api ui.banner",
+    "files.files kit_api ui.toast",
+    "files.files message Uploaded "
    ],
    "parity": []
   },
@@ -216,7 +239,8 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element input.fb-file"
+    "files.files element input.fb-file",
+    "files.files handler change .fb-file"
    ],
    "parity": []
   },
@@ -234,8 +258,15 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element button.fb-mkdir “New folder”",
-    "files.files message New folder in "
+    "files.files element button.nb-btn “New folder”",
+    "files.files handler click .fb-mkdir",
+    "files.files handler keydown (input)",
+    "files.files kit_api ui.clearFieldError",
+    "files.files kit_api ui.field",
+    "files.files kit_api ui.fieldError",
+    "files.files kit_api ui.pop",
+    "files.files message Created folder ",
+    "files.files shortcut Enter"
    ],
    "parity": []
   },
@@ -253,8 +284,12 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element button.fb-mkdir “New folder”",
-    "files.files message New folder in "
+    "files.files element button.nb-btn “New folder”",
+    "files.files handler click .fb-mkdir",
+    "files.files handler keydown (input)",
+    "files.files kit_api ui.fieldError",
+    "files.files kit_api ui.pop",
+    "files.files kit_api ui.toast"
    ],
    "parity": []
   },
@@ -272,7 +307,10 @@
     "note": "*none*"
    },
    "code": [
-    "files.files message Delete \""
+    "files.files kit_api ui.confirmDelete",
+    "files.files kit_api ui.table",
+    "files.files kit_api ui.toast",
+    "files.files message Deleted "
    ],
    "parity": []
   },
@@ -396,7 +434,9 @@
     "note": "I `rclone-*`, `list-root`, `mkdir`, `upload`, `download`, `rename-file`, `copy-file`",
     "why": "a WebDAV mount: tests/webdav-baseline-r1744/reproduce.sh and verify.py, run by hand"
    },
-   "code": [],
+   "code": [
+    "files.files kit_api ui.infoButton"
+   ],
    "parity": []
   },
   {
@@ -503,7 +543,8 @@
     "note": "*none*"
    },
    "code": [
-    "files.files element button.fb-back “Back to shares”"
+    "files.files handler change (ui.phone)",
+    "files.files handler nb-header-title .fb-hdr"
    ],
    "parity": []
   },
@@ -534,91 +575,114 @@
   "files.files link ../peer/index.html": [
    "FILES-04"
   ],
-  "files.files timer setInterval 15000 in uploadFile": [
-   "FILES-03"
-  ],
-  "files.files message Delete \"": [
-   "FILES-15"
-  ],
-  "files.files message New folder in ": [
-   "FILES-13",
-   "FILES-14"
-  ],
-  "files.files element a “Peers”": [
-   "FILES-04"
-  ],
-  "files.files element button.fb-back “Back to shares”": [
-   "FILES-30"
-  ],
-  "files.files element button.fb-mkdir “New folder”": [
-   "FILES-13",
-   "FILES-14"
-  ],
   "files.files element input.fb-file": [
    "FILES-11",
    "FILES-12"
   ],
-  "app.home command app.read(lib,id)": "kit: the shared ⌂ (app:home) every app's title bar loads; Applications' ledger and core's tasks cover it, and on app:header it leaves this scan",
-  "app.home command app.newlib(lib,readers,writers)": "kit: the shared ⌂ (app:home) every app's title bar loads; Applications' ledger and core's tasks cover it, and on app:header it leaves this scan",
-  "app.home link ../app/index.html": "kit: the shared ⌂ (app:home) every app's title bar loads; Applications' ledger and core's tasks cover it, and on app:header it leaves this scan",
-  "app.home storage runtime record tasklists": "kit: the shared ⌂ (app:home) every app's title bar loads; Applications' ledger and core's tasks cover it, and on app:header it leaves this scan",
-  "app.home element a.nb-home “All apps”": "kit: the shared ⌂ (app:home) every app's title bar loads; Applications' ledger and core's tasks cover it, and on app:header it leaves this scan",
-  "app.alerts command app.exec(lib,id,args)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts command app.read(lib,id)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts link ../app/asset/app/alerts-sw.js": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts link ../app/asset/app/icons/": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts command app.exec()": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts server_event window.NBAlerts": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler statechange (w)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler message (navigator.serviceWorker)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler pointerdown (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler keydown (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler click (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler storage (window)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler nb-socket (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler visibilitychange (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler click (btn)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler scroll .nba-chips": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler pagehide (window)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler click [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler keydown [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler input [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler change [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler focusin [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler focusout [data-k=\"p:close\"]": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler mousedown (SCRIM)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler resize (window)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler change (PHONE)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts handler nb-ui-ready (document)": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts storage_event storage event nb.alerts.opened": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut Tab": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut Enter": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut  ": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut Delete": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut Backspace": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut ArrowDown": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut ArrowUp": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut Home": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut End": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut shift+Escape": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts shortcut shift+Tab": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout FADE_MS in toast": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout 2000 in fade": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout FADE_MS in test": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setInterval POLL_MS in start": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setInterval PRESENCE_MS in start": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout 150 in list": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout 6000 in removeRows": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setInterval 30000 in openPanel": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts timer setTimeout 400 in closePanel": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.alerts storage localStorage nb.alerts.": "kit: the bell and alerts (app.alerts), loaded by ⌂ on every app's page; core's alerts tasks cover it, and on app:header it leaves this scan",
-  "app.https command app.secure_url(host)": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https server_event window.NBSecure": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https handler click (document)": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https timer setTimeout 5000 in reachable": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https timer setTimeout 1400 in go": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https storage localStorage nbs.": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan",
-  "app.https route #hash": "kit: the secure-address card (app.https), loaded by ⌂ on every app's page; core's tasks cover it, and on app:header it leaves this scan"
+  "files.files handler nb-header-title .fb-hdr": [
+   "FILES-30"
+  ],
+  "files.files handler nb-header-action .fb-hdr": [
+   "FILES-11"
+  ],
+  "files.files handler change (ui.phone)": [
+   "FILES-30"
+  ],
+  "files.files handler click (el)": [
+   "FILES-06"
+  ],
+  "files.files handler resize (window)": [
+   "FILES-06"
+  ],
+  "files.files handler click .fb-mkdir": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files handler keydown (input)": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files handler change .fb-file": [
+   "FILES-11",
+   "FILES-12"
+  ],
+  "files.files handler click (ME)": "internal: ? opens Files help on the right (the help task)",
+  "files.files handler nb-refresh (document)": "kit: after the connection bar's Back online. the page loads the shares and the folder again (§X.19)",
+  "files.files shortcut Enter": [
+   "FILES-13"
+  ],
+  "files.files timer setTimeout 50 in withHeader": "internal: waits for app:header's api before setting the path in the header",
+  "files.files timer setInterval 15000 in openHelp": [
+   "FILES-03"
+  ],
+  "files.files route #hash": "internal: #help opens Files help (the help task)",
+  "files.files kit_api ui.side": [
+   "FILES-01",
+   "FILES-02",
+   "FILES-04"
+  ],
+  "files.files kit_api ui.infoButton": [
+   "FILES-23"
+  ],
+  "files.files kit_api ui.rowMenu": [
+   "FILES-06"
+  ],
+  "files.files kit_api ui.table": [
+   "FILES-05",
+   "FILES-07",
+   "FILES-08",
+   "FILES-09",
+   "FILES-10",
+   "FILES-15"
+  ],
+  "files.files kit_api ui.toast": [
+   "FILES-10",
+   "FILES-11",
+   "FILES-14",
+   "FILES-15"
+  ],
+  "files.files kit_api ui.loading": [
+   "FILES-07"
+  ],
+  "files.files kit_api ui.when": "internal: the time in an error state's details",
+  "files.files kit_api ui.confirmDelete": [
+   "FILES-15"
+  ],
+  "files.files kit_api ui.field": [
+   "FILES-13"
+  ],
+  "files.files kit_api ui.fieldError": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files kit_api ui.clearFieldError": [
+   "FILES-13"
+  ],
+  "files.files kit_api ui.pop": [
+   "FILES-13",
+   "FILES-14"
+  ],
+  "files.files kit_api ui.banner": [
+   "FILES-11"
+  ],
+  "files.files kit_api ui.drawer": "internal: Files help on the right (the help task)",
+  "files.files kit_api ui.route": "internal: #help opens Files help (the help task)",
+  "files.files message Zipping ": [
+   "FILES-10"
+  ],
+  "files.files message Deleted ": [
+   "FILES-15"
+  ],
+  "files.files message Created folder ": [
+   "FILES-13"
+  ],
+  "files.files message Uploaded ": [
+   "FILES-11"
+  ],
+  "files.files element button.nb-btn “New folder”": [
+   "FILES-13",
+   "FILES-14"
+  ]
  },
  "contracts": [
   {

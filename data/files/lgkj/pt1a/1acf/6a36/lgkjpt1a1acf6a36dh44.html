@@ -1,43 +1,25 @@
-<div class='data-control' data-control='app:tokens:{}' hidden></div>
-
-<div class="fb">
-  <aside class="fb-side">
-    <header class="fb-bar">
-      <div class="fb-brand">
-        <div class='data-control' data-control='app:home:{"cls":"fb-home"}' style='display:contents'></div>
-        <span class="fb-title">Files</span>
+<div class='data-control' data-control='app:ui:{}'></div>
+<div class='fb' style='display:none'>
+  <div class='data-control fb-hdr' data-control='app:header:{"title":"Files","help":"#help","action":{"label":"Upload","icon":"<svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 15V3M7 8l5-5 5 5M4 16v5h16v-5\"/></svg>"}}'></div>
+  <div class='nb-frame'><main data-region='center' class='fb-body'>
+    <div class='fb-side'></div>
+    <section class='fb-main' aria-label='Folder'>
+      <div class='fb-banners'></div>
+      <div class='fb-scroll'>
+        <div class='nb-ph fb-ph' hidden>
+          <div class='fb-ph-h'><h2 class='fb-ph-t'></h2><span class='fb-ph-i'></span></div>
+          <p class='fb-ph-p'></p>
+        </div>
+        <div class='fb-pathrow'>
+          <nav class='fb-path' aria-label='Path'></nav>
+          <span class='fb-count' role='status' aria-live='polite'></span>
+          <button type='button' class='nb-btn secondary fb-mkdir'>New folder</button>
+        </div>
+        <div class='fb-del' hidden></div>
+        <div class='fb-wait'></div>
+        <div class='fb-list'></div>
       </div>
-    </header>
-    <div class="fb-peers" aria-label="Whose share"></div>
-    <div class="fb-none" hidden>No peers yet. Connect to one in the <a href="../peer/index.html">Peers</a> app.</div>
-  </aside>
-
-  <section class="fb-main">
-    <header class="fb-bar fb-head">
-      <button class="fb-back" title="Back to shares" aria-label="Back to shares">&#8249;</button>
-      <nav class="fb-crumbs" aria-label="Path"></nav>
-      <button class="fb-mkdir" title="Create a folder here">New folder</button>
-      <label class="fb-upload" title="Upload files into this folder">
-        <input type="file" class="fb-file" multiple>
-        <span>Upload</span>
-      </label>
-    </header>
-
-    <div class="fb-cols">
-      <span></span>
-      <span class="lbl">Name</span>
-      <span class="lbl fb-r">Size</span>
-      <span class="lbl fb-r fb-mtime">Modified</span>
-      <span></span>
-    </div>
-
-    <main class="fb-list" aria-label="Directory listing">
-      <div class="fb-empty">Loading…</div>
-    </main>
-
-    <footer class="fb-foot">
-      <span class="fb-status" role="status" aria-live="polite"></span>
-      <span class="fb-dav lbl">WebDAV /files/dav</span>
-    </footer>
-  </section>
+    </section>
+  </main></div>
+  <input type='file' class='fb-file' multiple hidden>
 </div>

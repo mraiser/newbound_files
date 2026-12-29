@@ -27,6 +27,7 @@ export const groups = {
   folders: { A: { apps: CORE } },
   remove: { A: { apps: CORE } },
   phone: { A: { apps: CORE } },
+  keys: { A: { apps: CORE } },
   // two devices, each an admin on the other (sandbox.pair)
   peers: { A: P, B: P, pair: [['A', 'B']] },
   offline: { A: P, B: P, pair: [['A', 'B']] },
@@ -58,12 +59,52 @@ async function seed(t, folders, files) {
   t.expect(r.every((x) => x === 'ok' || (x >= 200 && x < 300)), 'setup: seeding the share failed: ' + JSON.stringify(r));
 }
 
-// The listing's entries in order. Every row has exactly one download link:
-// get_file for a file, zip_dir for a folder; its path is the entry's.
-const ENTRIES = `[...document.querySelectorAll('a[href*="get_file?path="],a[href*="zip_dir?path="]')].filter(a=>a.offsetParent)
-  .map(a=>{const p=decodeURIComponent(a.getAttribute('href').split('path=')[1]); return {name:p.split('/').pop(), dir:/zip_dir/.test(a.getAttribute('href')), href:a.getAttribute('href'), download:a.getAttribute('download')};})`;
-const entries = (t) => t.eval(ENTRIES);
-const names = async (t) => (await entries(t)).map((e) => e.name);
+// The listing's entries in order, by name. On the kit the listing is a table
+// (a list on phones): each row's first cell is the name. Before, every row had
+// exactly one download link (get_file for a file, zip_dir for a folder).
+const NAMES = `(()=>{const vis=(e)=>e.offsetParent!==null;
+  if (document.querySelector('table, [role=list]')) return [...document.querySelectorAll('tbody tr, [role=listitem]')].filter(vis)
+    .map((r)=>(r.cells ? r.cells[0].innerText : r.innerText).trim().split('\\n')[0].trim());
+  return [...document.querySelectorAll('a[href*="get_file?path="],a[href*="zip_dir?path="]')].filter(vis)
+    .map((a)=>decodeURIComponent(a.getAttribute('href').split('path=')[1]).split('/').pop());})()`;
+const names = (t) => t.eval(NAMES);
+
+// A row's action: its link in the row (before: "download", "zip", "✕"), or
+// its ⋯ menu (after: "Download", "Download as zip", "Delete").
+// (The row is the first box around the name that holds any link.)
+const ROWLINK = (name, re) => `(()=>{const n=__km.byText(${JSON.stringify(name)},{exact:true})[0];
+  for(let e=n;e;e=e.parentElement){const all=[...e.querySelectorAll('a,button')].filter(b=>b.offsetParent); if(!all.length) continue;
+    const x=all.find(b=>${re}.test(b.innerText.trim())); return x ? __km.point(x) : null;} return null;})()`;
+async function rowAction(t, name, before, after) {
+  if (await t.has('button', 'More for ' + name)) {
+    await t.click('button', 'More for ' + name);
+    await t.click('menuitem', after);
+    return;
+  }
+  const pt = await t.eval(ROWLINK(name, before));
+  t.expect(pt, 'no ' + before + ' for ' + name);
+  await t.page.mouse(pt.x, pt.y);
+  await t.page.idle(500);
+}
+// Does the row offer Delete? (A folder doesn't.)
+async function canDelete(t, name) {
+  if (await t.has('button', 'More for ' + name)) {
+    await t.click('button', 'More for ' + name);
+    const yes = await t.has('menuitem', 'Delete');
+    await t.press('Escape');
+    return yes;
+  }
+  return !!(await t.eval(ROWLINK(name, '/^✕$/')));
+}
+// What a download link the page clicked would save: its address and file
+// name (the save itself is stopped, the task fetches the address instead).
+const CATCH = `window.__kmSaved=[]; document.addEventListener('click',(e)=>{const a=e.target.closest&&e.target.closest('a[download]'); if(a){window.__kmSaved.push({href:a.getAttribute('href'),download:a.getAttribute('download')}); e.preventDefault();}},true), 0`;
+async function saved(t, name, before, after) {
+  await t.eval(CATCH);
+  await rowAction(t, name, before, after);
+  const s = await t.until(() => t.eval('window.__kmSaved[0]||null'), 'a download for ' + name, 5000);
+  return s;
+}
 
 // Open a folder of the listing: its name is a link (after the move), or a row
 // you click (before).
@@ -115,16 +156,13 @@ async function newFolder(t, name) {
 // name and "Delete file" (after).
 async function deleteFile(t, name) {
   await answerPrompt(t, '');
-  if (await t.has('button', 'Delete ' + name)) {
-    await t.click('button', 'Delete ' + name);
-    await t.fill('textbox', /^Type .* to confirm|^Type/, name);
+  await rowAction(t, name, '/^✕$/', 'Delete');
+  if (await t.has('textbox', /^Type/)) {
+    await t.see('Delete ' + name + ' from My share?');
+    await t.fill('textbox', /^Type/, name);
+    await t.shot('confirm');
     await t.click('button', 'Delete file');
-    return;
   }
-  const pt = await t.eval(`(()=>{const n=__km.byText(${JSON.stringify(name)},{exact:true})[0]; for(let e=n;e;e=e.parentElement){const x=[...e.querySelectorAll('a,button')].find(b=>b.innerText.trim()==='✕'); if(x) return __km.point(x);} return null;})()`);
-  t.expect(pt, 'no ✕ for ' + name);
-  await t.page.mouse(pt.x, pt.y);
-  await t.page.idle(500);
 }
 
 // Choose files for Upload, as the file picker would.
@@ -198,10 +236,12 @@ export const tasks = [
       await t.open(PAGE, { settle: 1500 });
       await seed(t, ['a'], { 'x.txt': 'hello', 'a/one.txt': '1' });
       await home(t);
-      const e = await entries(t);
-      const f = e.find((x) => x.name === 'x.txt'), d = e.find((x) => x.name === 'a');
-      t.expect(f && !f.dir && f.download === 'x.txt', 'x.txt has no download link: ' + JSON.stringify(e));
-      t.expect(d && d.dir && d.download === 'a.zip', 'a has no zip link: ' + JSON.stringify(e));
+      const f = await saved(t, 'x.txt', '/^download$/i', 'Download');
+      t.expect(f.download === 'x.txt' && /get_file\?path=x\.txt$/.test(f.href), 'x.txt saves as ' + JSON.stringify(f));
+      const d = await saved(t, 'a', '/^zip$/i', 'Download as zip');
+      t.expect(d.download === 'a.zip' && /zip_dir\?path=a$/.test(d.href), 'a saves as ' + JSON.stringify(d));
+      t.expect(!(await canDelete(t, 'a')), 'a folder offers Delete');
+      t.expect(await canDelete(t, 'x.txt'), 'a file has no Delete');
       const bytes = await t.eval(`fetch(${JSON.stringify(f.href)}).then(r=>r.text())`);
       t.expect(bytes === 'hello', 'download gave ' + JSON.stringify(bytes));
       const zip = await t.eval(`fetch(${JSON.stringify(d.href)}).then(async r=>{const b=new Uint8Array(await r.arrayBuffer()); return [r.status, b[0], b[1]];})`);
@@ -258,10 +298,7 @@ export const tasks = [
       // inline confirm does, on screen
       await t.until(async () => !(await names(t)).includes('x.txt'), 'x.txt gone');
       t.expect((await names(t)).includes('y.txt'), 'y.txt went too');
-      const folders = (await entries(t)).filter((e) => e.dir).map((e) => e.name);
-      t.expect(folders.includes('keep'), 'the folder went');
-      const del = await t.eval(`[...document.querySelectorAll('a,button')].filter(e=>e.offsetParent&&(/^Delete keep$/.test(e.getAttribute('aria-label')||'')||false)).length`);
-      t.expect(del === 0, 'a folder has a Delete button');
+      t.expect((await names(t)).includes('keep'), 'the folder went');
     },
   },
   {
@@ -307,9 +344,10 @@ export const tasks = [
       await t.shot('peer-list');
       await pickShare(t, 'B');
       await t.until(async () => JSON.stringify(await names(t)) === '["docs","b.txt"]', "B's share listed", 30000);
-      const e = await entries(t);
-      t.expect(e.every((x) => x.href.startsWith('/peer/remote/')), 'not through the peer: ' + JSON.stringify(e));
-      const got = await t.eval(`fetch(${JSON.stringify(e.find((x) => x.name === 'b.txt').href)}).then(r=>r.text())`);
+      const e = await saved(t, 'b.txt', '/^download$/i', 'Download');
+      const z = await saved(t, 'docs', '/^zip$/i', 'Download as zip');
+      t.expect(e.href.startsWith('/peer/remote/') && z.href.startsWith('/peer/remote/'), 'not through the peer: ' + JSON.stringify([e, z]));
+      const got = await t.eval(`fetch(${JSON.stringify(e.href)}).then(r=>r.text())`);
       t.expect(got === 'from B', 'b.txt from B gave ' + JSON.stringify(got));
       t.expect(!(await visibleUpload(t)), 'Upload shows on a peer\'s share');
       t.expect(!/files\/dav/i.test(await text(t)), 'the drive address shows on a peer\'s share');
@@ -333,6 +371,68 @@ export const tasks = [
       await t.shot('peer-offline');
     },
   },
+  // ---- the kit's own: new with the move (they fail on the old page) ----
+  {
+    id: 'keyboard', group: 'keys', features: ['FILES-01', 'FILES-06', 'FILES-15'],
+    title: 'Keyboard: pick a share, open a folder, go back by the path, a row\'s menu and the delete confirm',
+    run: async (t) => {
+      await t.open(PAGE, { settle: 1500 });
+      await seed(t, ['a', 'a/in'], { 'x.txt': 'x' });
+      await home(t);
+      const focus = (js) => t.eval(`(()=>{const el=${js}; if(!el) return false; el.focus(); return document.activeElement===el;})()`);
+      t.expect(await focus(`__km.one('button','My share')`), 'My share in the side list takes no focus');
+      await t.press('Enter');
+      t.expect(await focus(`[...document.querySelectorAll('tbody tr')].find((r)=>r.cells[0].innerText.trim()==='a')`), 'the row for a takes no focus');
+      await t.press('Enter');
+      await t.until(async () => JSON.stringify(await names(t)) === '["in"]', 'Enter opened a');
+      await t.shot('ring-row', { keepFocus: true });
+      t.expect(await focus(`[...document.querySelectorAll('nav[aria-label="Path"] button')].find((b)=>b.innerText.trim()==='My share')`), 'the path step takes no focus');
+      await t.press('Enter');
+      await t.until(async () => (await names(t)).includes('x.txt'), 'Enter on the path went back');
+      t.expect(await focus(`__km.one('button','More for x.txt')`), 'the row menu takes no focus');
+      await t.press('Enter');
+      await t.find('menuitem', 'Delete');
+      await t.press('ArrowDown');
+      await t.press('Enter');
+      await t.find('textbox', /^Type/);
+      t.expect(await t.eval(`document.activeElement && document.activeElement.tagName==='INPUT'`), 'the confirm has no focus');
+      await t.press('Escape');
+      await t.gone('textbox', /^Type/);
+      t.expect(await t.eval(`document.activeElement === __km.one('button','More for x.txt')`), 'Escape did not go back to the row menu');
+      t.expect((await names(t)).includes('x.txt'), 'Escape deleted the file');
+    },
+  },
+  {
+    id: 'details', group: 'main', features: ['FILES-16', 'FILES-23'],
+    title: 'Show details: the ⓘ by My share holds the drive address and the folder on disk',
+    run: async (t) => {
+      await home(t);
+      t.expect(!(await t.has('button', 'About My share')), 'the ⓘ shows with Show details off');
+      await t.click('switch', 'Show details');
+      await t.click('button', 'About My share');
+      await t.see('/files/dav/');
+      await t.see('runtime/files/shared');
+      await t.shot('details', { keepFocus: true });
+      await t.press('Escape');
+      await t.click('switch', 'Show details');
+    },
+  },
+  {
+    id: 'help', group: 'main', features: [],
+    title: '? opens Files help on the right, and #help opens it too',
+    run: async (t) => {
+      await home(t);
+      await t.click('link', 'Help');
+      await t.find('heading', 'Files help');
+      await t.see('work in progress');
+      t.expect((await t.eval('location.hash')) === '#help', 'the address is not #help');
+      await t.shot('help');
+      await t.press('Escape');
+      await t.gone('heading', 'Files help');
+      await t.open(PAGE + '#help', { settle: 1500 });
+      await t.find('heading', 'Files help');
+    },
+  },
   // the theme rules every app on the kit keeps (core's themes.mjs)
-  ...themeTasks(PAGE, { notOnKit: 'Files is not on the kit yet' }),
+  ...themeTasks(PAGE),
 ];
