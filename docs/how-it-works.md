@@ -151,6 +151,7 @@ Files has no settings of its own. Two core keys in `config.properties` matter:
 ## Limits and edge cases
 
 - One fixed shared folder. No setting chooses another.
+- The page needs a Newbound with the kit (`app.ui` version 4 or later). On an older Newbound it shows only "This app needs a newer Newbound on this device. Update Newbound in Peers." with **Open Peers** and **All apps**. If that Newbound's `app.ui` never starts the page, the same message shows after 8 seconds.
 - The page reaches a peer only through `peer.local`, so it needs `admin` on the peer. The same goes for `peerdav` GET. A `files`-only peer gets "Could not list this folder." in the page, and `403` "The peer has not put you in its files group" from the mount.
 - The page's friendly errors for a refused write ("this peer has not put you in its "files-write" group") never show. The page compares the message with `UNAUTHORIZED`, but the core sends `UNAUTHORIZED: <cmd>`.
 - **Upload** uses `dav`, so it's admin only, although `put_file` itself allows `files-write`.

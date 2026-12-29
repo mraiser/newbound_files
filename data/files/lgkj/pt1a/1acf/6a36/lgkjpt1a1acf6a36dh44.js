@@ -7,10 +7,27 @@ var ME = $('#' + me.UUID)[0];
 // the kit's table, New folder in a popover, Delete as a type-the-name
 // confirm, and the states, toasts and banner from app.ui. The commands and
 // what they're sent are the same as before.
+// On an older Newbound (kit v1 "Older peers"), whose app.ui lacks the parts
+// this page uses, the page says so in its own look, with Peers (where
+// Newbound is updated) and All apps one click away.
+function tooOld(){
+  if (ME.querySelector('.fb-old')) return;
+  ME.querySelector('.fb').hidden = true;
+  var d = document.createElement('div');
+  d.className = 'fb-old';
+  d.setAttribute('role', 'alert');
+  d.innerHTML = '<h1>Files</h1><p>This app needs a newer Newbound on this device. Update Newbound in Peers.</p>'
+    + '<p><a href="../peer/index.html">Open Peers</a> · <a href="../app/index.html">All apps</a></p>';
+  ME.appendChild(d);
+}
+// A Newbound so old that its app.ui never calls uiReady: say so after 8 s
+// rather than leave the page empty (and start anyway if it comes later).
+me.ready = function(){ setTimeout(function(){ if (!me.ui) tooOld(); }, 8000); };
 me.uiReady = function(ui){
-  // kit v1: an older Newbound's app.ui lacks the parts this page uses
-  if (!(ui.version >= 4)) { ME.textContent = 'This app needs a newer Newbound on this device. Update Newbound in Peers.'; return; }
+  if (!(ui.version >= 4)) { tooOld(); return; }
+  if (me.ui) return;
   me.ui = ui;
+  var old = ME.querySelector('.fb-old'); if (old) old.remove();
 
   // peer '' = this instance's own share; otherwise the uuid of the peer being browsed
   var state = { path: '', peer: '', peers: [], uploading: false };
@@ -26,7 +43,7 @@ me.uiReady = function(ui){
   var mkdirEl = ME.querySelector('.fb-mkdir');
   var fileEl  = ME.querySelector('.fb-file');
   var bannersEl = ME.querySelector('.fb-banners');
-  app.style.display = '';
+  app.style.display = ''; app.hidden = false;
 
   // A peer's files commands are reached through the peer proxy, over the encrypted peer channel.
   function base(){

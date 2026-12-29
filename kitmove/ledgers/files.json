@@ -692,7 +692,9 @@
   "files.files element button.nb-btn “New folder”": [
    "FILES-13",
    "FILES-14"
-  ]
+  ],
+  "files.files link ../app/index.html": "internal: on an older Newbound the page says it needs a newer one, with All apps and Open Peers (kit v1 \"Older peers\"); tasks old-newbound, no-ui-ready",
+  "files.files timer setTimeout 8000 in ready": "internal: on a Newbound whose app.ui never calls uiReady, the page says it needs a newer Newbound after 8 s; tasks old-newbound, no-ui-ready"
  },
  "contracts": [
   {

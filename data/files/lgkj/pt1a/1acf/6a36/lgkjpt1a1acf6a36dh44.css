@@ -4,6 +4,12 @@
    numbers (§X.14), as the other app repos write them. */
 
 .fb { display: flex; flex-direction: column; height: 100vh; background: var(--ground); color: var(--text); }
+.fb[hidden] { display: none !important; }
+/* on an older Newbound (no kit, kit v1 "Older peers"): one honest line, Peers and All apps */
+.fb-old { min-height: 100vh; padding: 24px; box-sizing: border-box; background: var(--ground); color: var(--text); font-family: var(--sans); }
+.fb-old h1 { margin: 0 0 8px; font-size: 20px; font-weight: 500; }
+.fb-old p { margin: 0 0 8px; max-width: 860px; font-size: 14px; line-height: 1.5; color: var(--text-dim); }
+.fb-old a { color: var(--accent); }
 .fb-body { flex: 1; min-height: 0; display: flex; }
 
 /* the shares (§X.4): the kit's side list, under the header */
