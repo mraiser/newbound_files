@@ -407,7 +407,8 @@
    "test": {
     "status": "tested",
     "refs": [
-     "browser: files.mjs › non-admin"
+     "browser: files.mjs › non-admin",
+     "browser: files.mjs › signed-out"
     ],
     "note": "*none*"
    },

@@ -314,6 +314,16 @@ export const tasks = [
     },
   },
   {
+    id: 'signed-out', group: 'main', features: ['FILES-21'],
+    title: 'Signed out: the page still opens (it is readable by anyone) and says why it can\'t list',
+    run: async (t) => {
+      await t.open(PAGE, { as: '', settle: 1500 });
+      await t.until(async () => /UNAUTHORIZED|Can.t open|Couldn.t|Nothing to show/i.test(await text(t)), 'the refusal to show');
+      t.expect(!(await t.has('button', /^You: /)), 'You shows with nobody signed in');
+      await t.shot('signed-out');
+    },
+  },
+  {
     id: 'phone', group: 'phone', features: ['FILES-30'], viewport: [390, 844, true],
     title: 'On a phone: the shares first, a share full screen, and the way back',
     run: async (t) => {
