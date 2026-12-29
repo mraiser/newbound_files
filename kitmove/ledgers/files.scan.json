@@ -12,6 +12,17 @@
   },
   {
    "lib": "app",
+   "ctl": "tokens",
+   "id": null,
+   "kit": true,
+   "shared": false,
+   "found": true,
+   "loaded_by": [
+    "files.files"
+   ]
+  },
+  {
+   "lib": "app",
    "ctl": "ui",
    "id": null,
    "kit": true,
@@ -423,7 +434,7 @@
    "key": "button.nb-btn “New folder”",
    "where": "files.files",
    "file": "html",
-   "line": 16,
+   "line": 17,
    "tag": "button",
    "elid": "",
    "class": "nb-btn secondary fb-mkdir",
@@ -441,7 +452,7 @@
    "key": "input.fb-file",
    "where": "files.files",
    "file": "html",
-   "line": 24,
+   "line": 25,
    "tag": "input",
    "elid": "",
    "class": "fb-file",

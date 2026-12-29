@@ -164,6 +164,8 @@ async function deleteFile(t, name) {
     await t.see('Delete ' + name + ' from My share?');
     await t.fill('textbox', /^Type/, name);
     await t.shot('confirm');
+    // one Delete file: the confirm's (the button it stands in for is hidden)
+    t.expect((await t.eval(`__km.all('button','Delete file').length`)) === 1, 'two Delete file buttons on screen');
     await t.click('button', 'Delete file');
   }
 }
