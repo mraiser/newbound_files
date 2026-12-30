@@ -182,14 +182,14 @@ match method.as_str() {
             Ok(body) => body,
             Err(message) => return http_error(400, "Bad Request", &message),
         };
-        match std::panic::catch_unwind(|| propfind(target.clone(), "/files/dav".to_string(), depth, request_xml)) {
+        match std::panic::catch_unwind(|| propfind(target.clone(), "/files/dav".to_string(), depth, request_xml, nn_sessionid.clone())) {
             Ok(xml) => http_response(207, "Multi-Status", xml, "application/xml; charset=utf-8"),
             Err(e) => status_error(panic_message(e, "PROPFIND failed"), "PROPFIND failed"),
         }
     },
     "GET" | "HEAD" => {
         if is_root { return head_error(&method, http_error(405, "Method Not Allowed", "GET and HEAD require a file resource")); }
-        let out = match std::panic::catch_unwind(|| get_file(target.clone())) {
+        let out = match std::panic::catch_unwind(|| get_file(target.clone(), nn_sessionid.clone())) {
             Ok(file) => {
                 let mut out = http_response(200, "OK", String::new(), &mime_type(file.clone()));
                 if method == "HEAD" {
@@ -214,7 +214,7 @@ match method.as_str() {
         }
         let existed = path.is_file();
         if path.is_dir() { return http_error(405, "Method Not Allowed", "PUT target is a collection"); }
-        let result = put_file(target.clone(), nn_body.clone(), DataObject::new());
+        let result = put_file(target.clone(), nn_body.clone(), nn_sessionid.clone());
         if result.has("status") && result.get_string("status") == "err" { return operation_error(result, 500); }
         if existed { http_response(204, "No Content", String::new(), "text/plain") }
         else { http_response(201, "Created", String::new(), "text/plain") }
@@ -226,13 +226,13 @@ match method.as_str() {
                 return http_error(409, "Conflict", "MKCOL parent collection does not exist");
             }
         }
-        let result = make_collection(target.clone());
+        let result = make_collection(target.clone(), nn_sessionid.clone());
         if result.has("status") && result.get_string("status") == "err" { return operation_error(result, 500); }
         http_response(201, "Created", String::new(), "text/plain")
     },
     "DELETE" => {
         if is_root { return http_error(403, "Forbidden", "The DAV root cannot be deleted"); }
-        let result = dav_tree("DELETE".to_string(), target.clone(), String::new(), "T".to_string());
+        let result = dav_tree("DELETE".to_string(), target.clone(), String::new(), "T".to_string(), nn_sessionid.clone());
         if result.has("status") && result.get_string("status") == "err" { return transfer_error(result); }
         http_response(204, "No Content", String::new(), "text/plain")
     },
@@ -253,7 +253,7 @@ match method.as_str() {
         if overwrite != "T" && overwrite != "F" {
             return http_error(400, "Bad Request", "Overwrite must be exactly T or F");
         }
-        let result = dav_tree(method.clone(), target.clone(), destination, overwrite);
+        let result = dav_tree(method.clone(), target.clone(), destination, overwrite, nn_sessionid.clone());
         if result.has("status") && result.get_string("status") == "err" { return transfer_error(result); }
         if result.get_boolean("overwritten") { http_response(204, "No Content", String::new(), "text/plain") }
         else { http_response(201, "Created", String::new(), "text/plain") }

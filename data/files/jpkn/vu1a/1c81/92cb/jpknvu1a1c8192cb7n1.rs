@@ -193,7 +193,8 @@ match method.as_str() {
         if uuid == "local" {
             // Loopback for the test harness: this instance's own share.
             let t = target.clone();
-            let got = if zip { catch_unwind(move || zip_dir(t)) } else { catch_unwind(move || get_file(t)) };
+            let s = nn_sessionid.clone();
+            let got = if zip { catch_unwind(move || zip_dir(t, s)) } else { catch_unwind(move || get_file(t, s)) };
             return match got {
                 Ok(file) => { out.put_string("file", &file); out },
                 Err(_) => fail(404, "File request failed"),
@@ -342,7 +343,7 @@ match method.as_str() {
         };
         if uuid == "local" {
             // Loopback for the test harness: this instance's own share.
-            let d = put_file(target.clone(), nn_body.clone(), DataObject::new());
+            let d = put_file(target.clone(), nn_body.clone(), nn_sessionid.clone());
             let bad = d.has("status") && d.get_property("status").is_string() && d.get_string("status") == "err";
             return done(if bad {
                 let code = if d.has("code") && d.get_property("code").is_int() { d.get_int("code") } else { 500 };

@@ -96,7 +96,7 @@ if operation != "DELETE" && overwrite != "T" && overwrite != "F" {
     return failure(400, "DAV Overwrite must be T or F");
 }
 
-let source_resolved = resolve_path(source.clone());
+let source_resolved = allow(source.clone(), true, nn_sessionid.clone());
 if source_resolved.get_string("status") == "err" {
     return failure(403, source_resolved.get_string("msg"));
 }
@@ -117,15 +117,19 @@ if let Err((code, message)) = validate_tree(&source_path) { return failure(code,
 if operation == "DELETE" {
     if let Err(message) = remove_tree(&source_path) { return failure(500, message); }
     let mut out = DataObject::new();
-    out.put_string("path", &source_resolved.get_string("relative"));
+    out.put_string("path", &source_resolved.get_string("qualified"));
     out.put_boolean("isdir", source_metadata.is_dir());
     return out;
 }
 
 // Destination has exactly the same common containment checks as source.
-let destination_resolved = resolve_path(destination.clone());
+let destination_resolved = allow(destination.clone(), true, nn_sessionid.clone());
 if destination_resolved.get_string("status") == "err" {
     return failure(403, destination_resolved.get_string("msg"));
+}
+// a copy or move stays in its share: each share has its own groups
+if destination_resolved.get_string("share") != source_resolved.get_string("share") {
+    return failure(403, "A copy or move stays inside one share");
 }
 if destination_resolved.get_string("relative").is_empty() {
     return failure(403, "The DAV root cannot be overwritten or used as a transfer destination");
@@ -206,8 +210,8 @@ if let Some(path) = &backup {
     }
 }
 let mut out = DataObject::new();
-out.put_string("source", &source_resolved.get_string("relative"));
-out.put_string("destination", &destination_resolved.get_string("relative"));
+out.put_string("source", &source_resolved.get_string("qualified"));
+out.put_string("destination", &destination_resolved.get_string("qualified"));
 out.put_boolean("overwritten", destination_exists);
 out.put_boolean("isdir", source_is_collection);
 out

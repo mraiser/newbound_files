@@ -1,4 +1,4 @@
-let resolved = resolve_path(path.clone());
+let resolved = allow(path.clone(), false, nn_sessionid.clone());
 if resolved.get_string("status") == "err" { return resolved; }
 let target = resolved.get_string("path");
 if !resolved.get_boolean("exists") {
@@ -24,7 +24,7 @@ for i in 0..names.len() {
 }
 dirs.sort();
 files.sort();
-let relative = resolved.get_string("relative");
+let relative = resolved.get_string("qualified");
 let mut entries = DataArray::new();
 for n in dirs.iter().chain(files.iter()) {
     let full = std::path::Path::new(&target).join(n);
