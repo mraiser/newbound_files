@@ -46,16 +46,56 @@ me.uiReady = function(ui){
   var bannersEl = ME.querySelector('.fb-banners');
   app.hidden = false;
 
-  // A peer's files commands are reached through the peer proxy, over the encrypted peer channel.
-  function base(){
-    return state.peer ? '/peer/remote/' + state.peer + '/files/' : '/files/';
+  // Your own share: the files commands on this device.
+  function base(){ return '/files/'; }
+
+  // A peer's share goes through this device's drive adapter for it
+  // (files.peerdav, /files/peerdav/<peer>/), which calls the peer's own Files
+  // commands over the encrypted peer channel. The peer lets this device read
+  // with its files group and change things with its files-write group; its
+  // admin group isn't needed (the peer proxy, /peer/remote/, needed it).
+  function peerUrl(path){
+    return '/files/peerdav/' + state.peer + '/' + cleanPath(path).split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+  // A PROPFIND answer as list_dir's entries: folders first, then files, by name
+  function davEntries(xml, dir){
+    var doc = new DOMParser().parseFromString(xml, 'application/xml');
+    var pre = '/files/peerdav/' + state.peer + '/', here = cleanPath(dir), out = [];
+    Array.prototype.forEach.call(doc.getElementsByTagNameNS('DAV:', 'response'), function(r){
+      var one = function(n){ var x = r.getElementsByTagNameNS('DAV:', n)[0]; return x ? x.textContent : ''; };
+      var href = one('href'), rel;
+      if (href.indexOf(pre) !== 0) return;
+      try { rel = cleanPath(decodeURIComponent(href.slice(pre.length))); } catch (x) { return; }
+      if (rel === here) return;   // the folder itself
+      var isdir = r.getElementsByTagNameNS('DAV:', 'collection').length > 0;
+      var t = Date.parse(one('getlastmodified'));
+      out.push({ name: rel.split('/').pop(), path: rel, isdir: isdir,
+                 size: isdir ? 0 : (parseInt(one('getcontentlength'), 10) || 0), mtime: isNaN(t) ? 0 : t });
+    });
+    out.sort(function(a, b){ return a.isdir !== b.isdir ? (a.isdir ? -1 : 1) : (a.name < b.name ? -1 : a.name > b.name ? 1 : 0); });
+    return out;
+  }
+  // The drive adapter answers with an HTTP status and a line of text
+  function peerAsk(method, path, extra){
+    var o = { method: method, credentials: 'same-origin', headers: {} };
+    for (var k in (extra || {})) o.headers[k] = extra[k];
+    return fetch(peerUrl(path), o).then(function(r){
+      return r.text().then(function(t){ return { code: r.status, text: (t || '').trim() }; });
+    }, function(){ return { code: 0, text: 'No answer from this device.' }; });
   }
 
   function listDir(path, cb){
     if (!state.peer) return send_list_dir(path, cb);
-    $.getJSON(base() + 'list_dir', { path: path }).done(cb).fail(function(){
-      cb({ status: 'err', msg: 'This peer is offline, does not run the files app, or has not put you in its "files" group.' });
+    peerAsk('PROPFIND', path, { Depth: '1' }).then(function(a){
+      if (a.code !== 207) return cb({ status: 'err', code: a.code, msg: a.text || ('HTTP ' + a.code) });
+      cb({ status: 'ok', data: { path: cleanPath(path), entries: davEntries(a.text, path) } });
     });
+  }
+  // What a refused change on a peer's share says
+  function peerWhy(a){
+    if (a.code === 403) return shareName() + ' hasn’t let this device change its folder (the files-write group in its Security)';
+    if (a.code === 0 || a.code === 502 || a.code === 504) return shareName() + ' didn’t answer';
+    return a.text || ('HTTP ' + a.code);
   }
 
   function shareName(){
@@ -69,14 +109,35 @@ me.uiReady = function(ui){
   // once a share is open, "Files" is the way back (§X.4).
   // Upload is for your own share only (as before); while files go up it says
   // "Uploading…" (§X.2: busy, never a disabled look).
+  // It shows only to someone who may upload. Files go up through your share's
+  // drive (files.dav, /files/dav/), which takes them from an admin only: it
+  // has no readers of its own, so even the files-write group can't (put_file
+  // alone would let them). Or from anyone, when Security is turned off on
+  // this device. So Upload shows once Security says you're an admin; with
+  // nobody signed in, once app.settings says Security is off (it answers only
+  // an admin, or anyone when Security is off). The drive still checks every file.
   var UPLOAD = { label: 'Upload', icon: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 16v5h16v-5"/></svg>' };
-  var shown = { action: 'upload', busy: false };
+  var shown = { action: 'none', busy: false };
+  var mayUpload = false;
+  function letUpload(){ mayUpload = true; renderHeader(); }
+  $.getJSON('../security/current_user').done(function(r){
+    var u = r && r.status == 'ok' && r.data && typeof r.data == 'object' ? r.data : null;
+    if (!u) { letUpload(); return; }   // Security didn't answer: the drive decides, as before
+    var groups = Array.isArray(u.groups) ? u.groups : String(u.groups || '').split(',');
+    if (groups.indexOf('admin') > -1) { letUpload(); return; }
+    if (String(u.username || u.id || '') !== 'anonymous') return;   // signed in, not an admin
+    $.getJSON('../app/settings', { settings: '{}' }).done(function(s){
+      var c = s && s.status == 'ok' && s.data && typeof s.data == 'object' ? s.data : null;
+      var on = c ? c.security : true;
+      if (c && (on === false || on === 'off' || on === 'false')) letUpload();
+    });
+  }).fail(letUpload);
   function renderHeader(){
     var h = hdrEl.api;
     if (!h) return;
     var open = !ui.phone.matches || app.classList.contains('open');
     h.setPath(open ? [{ label: shareName() }] : []);
-    var action = state.peer ? 'none' : 'upload';
+    var action = state.peer || !mayUpload ? 'none' : 'upload';
     if (action !== shown.action) { shown.action = action; shown.busy = false; h.setAction(action === 'upload' ? UPLOAD : null); }
     var busy = action === 'upload' && state.uploading;
     if (busy !== shown.busy) { shown.busy = busy; h.setBusy(busy ? 'Uploading…' : false); }
@@ -89,7 +150,7 @@ me.uiReady = function(ui){
     else pick('');
   });
   hdrEl.addEventListener('nb-header-action', function(){
-    if (state.peer || state.uploading) return;
+    if (state.peer || state.uploading || !mayUpload) return;
     fileEl.click();
   });
   ui.phone.addEventListener('change', function(){ renderHeader(); renderPath(); });
@@ -282,10 +343,10 @@ me.uiReady = function(ui){
     a.click();
     a.remove();
   }
-  function download(e){ save(base() + 'get_file?path=' + encodeURIComponent(e.path), e.name); }
+  function download(e){ save(state.peer ? peerUrl(e.path) : base() + 'get_file?path=' + encodeURIComponent(e.path), e.name); }
   // the archive is built on the sharing machine, then downloaded like any file
   function zip(e){
-    save(base() + 'zip_dir?path=' + encodeURIComponent(e.path), e.name + '.zip');
+    save(state.peer ? peerUrl(e.path) + '?zip=1' : base() + 'zip_dir?path=' + encodeURIComponent(e.path), e.name + '.zip');
     ui.toast('Zipping ' + e.name + '. The download starts when the archive is ready.');
   }
 
@@ -307,10 +368,20 @@ me.uiReady = function(ui){
       if (!result || result.status !== 'ok'){
         var why = (result && result.msg) || 'Could not list this folder.';
         table.setRows([]);
-        table.state(peer ? {
+        // a peer's share that didn't open: nothing to make a folder in, and
+        // no "Shared with you" line above "hasn't shared its folder"
+        if (peer) mkdirEl.hidden = true;
+        if (peer && result.code === 403) ME.querySelector('.fb-ph-p').textContent = '';
+        // a peer that answered "no" says so; one that didn't answer is the kit's peer state
+        table.state(peer && result.code === 403 ? {
+          kind: 'error', text: shareName() + ' hasn’t shared its folder with this device.',
+          help: 'Whoever looks after ' + shareName() + ' can share it: in Security there, this device needs the files group.',
+          details: [{ title: 'Command', value: 'files.peerdav PROPFIND' }, { title: 'Answer', value: why }, { title: 'Time', value: ui.when(Date.now()) }],
+          retry: function(){ go(state.path); }
+        } : peer ? {
           kind: 'peer', peer: shareName(), text: 'Can’t open ' + shareName() + '’s share.',
-          help: shareName() + ' may be offline, may not have Files, or hasn’t given this device its files group in Security.',
-          details: [{ title: 'Command', value: 'files.list_dir' }, { title: 'Answer', value: why }, { title: 'Time', value: ui.when(Date.now()) }],
+          help: shareName() + ' may be offline or may not have Files.',
+          details: [{ title: 'Command', value: 'files.peerdav PROPFIND' }, { title: 'Answer', value: why }, { title: 'Time', value: ui.when(Date.now()) }],
           retry: function(){ go(state.path); }
         } : {
           kind: 'error', text: 'Couldn’t open My share.',
@@ -320,6 +391,7 @@ me.uiReady = function(ui){
         });
         return;
       }
+      mkdirEl.hidden = false;
       var data = result.data || {};
       var entries = data.entries || [];
       state.path = cleanPath(data.path || state.path);
@@ -353,6 +425,19 @@ me.uiReady = function(ui){
     delEl.append(q, b);
     delEl.hidden = false;
     ui.confirmDelete(b, { name: e.name, label: 'Delete file', onDelete: function(done){
+      var gone = function(){
+        done();
+        closeDelete();
+        ui.toast('Deleted ' + e.name + '.');
+        if (peer === state.peer) go(directory);
+      };
+      if (peer) {
+        peerAsk('DELETE', e.path).then(function(a){
+          if (a.code >= 200 && a.code < 300) gone();
+          else done('Could not delete ' + e.name + ': ' + peerWhy(a));
+        });
+        return;
+      }
       $.getJSON(base() + 'delete_path', { path: e.path }).done(function(r){
         var d = (r && r.data) || {};
         if (!r || r.status !== 'ok' || d.status === 'err'){
@@ -399,6 +484,15 @@ me.uiReady = function(ui){
       }
       busy = true;
       ui.clearFieldError(input);
+      if (peer) {
+        peerAsk('MKCOL', joinPath(directory, name)).then(function(a){
+          busy = false;
+          if (a.code === 201) { close(); ui.toast('Created folder ' + name + '.'); if (peer === state.peer) go(directory); }
+          else if (a.code === 405) ui.fieldError(input, name + ' already exists');
+          else ui.fieldError(input, 'Could not create ' + name + ': ' + peerWhy(a));
+        });
+        return;
+      }
       $.getJSON(base() + 'make_collection', { path: joinPath(directory, name) }).done(function(r){
         busy = false;
         var d = (r && r.data) || {};
@@ -449,7 +543,7 @@ me.uiReady = function(ui){
   var upBanner = null;
   fileEl.addEventListener('change', async function(){
     var files = Array.prototype.slice.call(fileEl.files || []);
-    if (!files.length || state.peer) return;
+    if (!files.length || state.peer || !mayUpload) return;
     var directory = state.path;
     var errors = [];
     var uploaded = 0;
