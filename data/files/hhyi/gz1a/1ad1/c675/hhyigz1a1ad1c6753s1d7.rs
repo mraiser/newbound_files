@@ -6,7 +6,7 @@ fn err(code: i64, msg: &str) -> DataObject {
     e
 }
 
-let resolved = resolve_path(path.clone());
+let resolved = allow(path.clone(), true, nn_sessionid.clone());
 if resolved.get_string("status") == "err" { return resolved; }
 if resolved.get_string("relative").is_empty() { return err(400, "path is empty"); }
 let target = resolved.get_string("path");
@@ -27,7 +27,11 @@ else if content.is_object() {
     if !ok { return err(400, "stream content must be {stream, size}"); }
     expect = c.get_int("size");
     if expect < 0 { return err(400, "size must not be negative"); }
-    let peer = nn_session.try_get_string("username").unwrap_or_default();
+    // The caller, as this device knows it: the session core named in nn_sessionid
+// (from the cookie or the peer connection), looked up here
+let sessions = DataStore::globals().get_object("system").get_object("sessions");
+let session = if !nn_sessionid.is_empty() && sessions.has(&nn_sessionid) { Some(sessions.get_object(&nn_sessionid)) } else { None };
+let peer = session.map(|s| s.try_get_string("username").unwrap_or_default()).unwrap_or_default();
     if peer.is_empty() { return err(400, "stream content needs a peer session"); }
     let id = c.get_int("stream");
     match catch_unwind(AssertUnwindSafe(|| crate::api::peer::service::get_stream(peer, id))) {
@@ -81,7 +85,7 @@ if let Err(e) = std::fs::rename(&tmp, p) {
     return err(500, &format!("cannot write {}: {}", path, e));
 }
 let mut out = DataObject::new();
-out.put_string("path", &resolved.get_string("relative"));
+out.put_string("path", &resolved.get_string("qualified"));
 out.put_int("size", total);
 out.put_boolean("created", !existed);
 out
