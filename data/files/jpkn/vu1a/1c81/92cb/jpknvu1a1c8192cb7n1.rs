@@ -163,6 +163,11 @@ match method.as_str() {
     },
     "GET" | "HEAD" => {
         let head = method == "HEAD";
+        // ?zip=1 on a folder: the folder as one zip archive (the page's "Download as zip")
+        let zip = !head && nn_params.has("zip") && {
+            let z = Data::as_string(nn_params.get_property("zip"));
+            z == "1" || z == "true"
+        };
         // One Depth 0 PROPFIND first: it answers 404 / collection and gives the length.
         let stat = match propfind("0", String::new()) {
             Ok(xml) => xml,
@@ -171,13 +176,15 @@ match method.as_str() {
                 return e;
             }
         };
-        if target.is_empty() || stat.contains("collection/>") {
+        let folder = target.is_empty() || stat.contains("collection/>");
+        if zip && !folder { return fail(405, "zip=1 needs a folder"); }
+        if !zip && folder {
             let mut e = fail(405, "GET and HEAD require a file resource");
             if head { let n = e.get_string("body").len() as i64; e.put_int("len", n); e.put_string("body", ""); }
             return e;
         }
-        let len = tag_value(&stat, "getcontentlength").and_then(|v| v.parse::<i64>().ok());
-        let mime = tag_value(&stat, "getcontenttype").unwrap_or_else(|| "application/octet-stream".to_string());
+        let len = if zip { None } else { tag_value(&stat, "getcontentlength").and_then(|v| v.parse::<i64>().ok()) };
+        let mime = if zip { "application/zip".to_string() } else { tag_value(&stat, "getcontenttype").unwrap_or_else(|| "application/octet-stream".to_string()) };
         let mut out = resp(200, "OK", "", &mime);
         if head {
             out.put_int("len", len.unwrap_or(0));
@@ -185,16 +192,51 @@ match method.as_str() {
         }
         if uuid == "local" {
             // Loopback for the test harness: this instance's own share.
-            return match catch_unwind(|| get_file(target.clone())) {
+            let t = target.clone();
+            let got = if zip { catch_unwind(move || zip_dir(t)) } else { catch_unwind(move || get_file(t)) };
+            return match got {
                 Ok(file) => { out.put_string("file", &file); out },
                 Err(_) => fail(404, "File request failed"),
             };
         }
-        // The peer streams the file back through its HTTP-over-peer door (peer.peer.local).
+        // Join the stream the peer opened back to this device, as the response body.
+        let join = |id: i64, n: Option<i64>, mut out: DataObject| -> DataObject {
+            let u = uuid.to_string();
+            match catch_unwind(AssertUnwindSafe(|| crate::api::peer::service::get_stream(u, id))) {
+                Ok(bytes) => {
+                    out.remove_property("body");
+                    out.put_bytes("body", bytes);
+                    if let Some(n) = n { out.put_int("len", n); }
+                    out
+                },
+                Err(_) => fail(502, "Could not join the peer's file stream"),
+            }
+        };
+        let is_int = |o: &DataObject, k: &str| o.has(k) && o.get_property(k).is_int();
+        // The peer's files.send_file streams it back; the peer gates it with its files group.
+        let mut p = DataObject::new();
+        p.put_string("path", &target);
+        p.put_boolean("zip", zip);
+        let r = peer_exec(uuid, "files", "send_file", p);
+        if r.has("data") && r.get_property("data").is_object() {
+            let d = r.get_object("data");
+            if is_int(&d, "stream_id") {
+                let n = if is_int(&d, "size") { Some(d.get_int("size")) } else { len };
+                return join(d.get_int("stream_id"), n, out);
+            }
+            if d.has("status") && d.get_property("status").is_string() && d.get_string("status") == "err" {
+                let code = if is_int(&d, "code") { d.get_int("code") } else { 500 };
+                return fail(code, &err_text(&d));
+            }
+        }
+        let text = err_text(&r);
+        if text.contains("UNAUTHORIZED") { return fail(403, "The peer has not put you in its files group"); }
+        // A peer on an older Files has no send_file: ask its HTTP-over-peer door
+        // (peer.peer.local) as before, which only lets the peer's admins through.
         let mut params = DataObject::new();
         params.put_string("path", &target);
         let mut req = DataObject::new();
-        req.put_string("path", "/files/get_file");
+        req.put_string("path", if zip { "/files/zip_dir" } else { "/files/get_file" });
         req.put_object("params", params);
         req.put_object("headers", DataObject::new());
         let system = DataStore::globals().get_object("system");
@@ -212,19 +254,7 @@ match method.as_str() {
         let r = peer_exec(uuid, "peer", "local", o);
         if r.has("data") && r.get_property("data").is_object() {
             let d = r.get_object("data");
-            if d.has("stream_id") && d.get_property("stream_id").is_int() {
-                let id = d.get_int("stream_id");
-                let u = uuid.to_string();
-                return match catch_unwind(AssertUnwindSafe(|| crate::api::peer::service::get_stream(u, id))) {
-                    Ok(bytes) => {
-                        out.remove_property("body");
-                        out.put_bytes("body", bytes);
-                        if let Some(n) = len { out.put_int("len", n); }
-                        out
-                    },
-                    Err(_) => fail(502, "Could not join the peer's file stream"),
-                };
-            }
+            if is_int(&d, "stream_id") { return join(d.get_int("stream_id"), len, out); }
         }
         remote_err(&err_text(&r))
     },

@@ -15,7 +15,7 @@ You can also open a share as a drive with WebDAV, a standard way to use a folder
 - Files has to be installed on every device that shares or browses. Install it from **Applications** (**Available**, then **Install**) if a peer has it, or import `https://github.com/mraiser/newbound_files` in the **Development** app. Restart Newbound once afterward.
 - To upload from the page, see your peers in the list, or open a share as a drive, you need to be signed in as an admin.
 - The **zip** button on Linux, macOS and Raspberry Pi needs the `zip` program on the device that shares the folder. Windows uses its built-in `tar`.
-- To use a friend's share, they have to give your device a group in their **Security** app. See [Let a peer use your share](#let-a-peer-use-your-share). Today, browsing their share in the page needs their `admin` group (see [What it doesn't do yet](#what-it-doesnt-do-yet)).
+- To use a friend's share, they have to give your device a group in their **Security** app: `files` to open it, `files-write` to change it. See [Let a peer use your share](#let-a-peer-use-your-share).
 
 ## How to use it
 
@@ -68,7 +68,7 @@ Access is set on the device that shares. Open **Security** on it, open the peer 
 
 Neither group includes the other. A peer in neither group can't see anything in your share.
 
-Today, a peer that browses your share in the page, or downloads from it through a drive, also needs your `admin` group. Give `admin` only to devices you trust with everything on this device.
+A peer doesn't need your `admin` group for any of this. Give `admin` only to devices you trust with everything on this device: it also opens your share, whatever the two groups say.
 
 ### Open a share as a drive (WebDAV)
 
@@ -129,7 +129,7 @@ What a share can reach
 Who may do what
 
 - `FILES-21` On this device, listing and downloading need the `files` group, creating folders and deleting need `files-write`, and **Upload** needs `admin`. Admins can do everything.
-- `FILES-22` A peer that mounts your share lists it with your `files` group and changes it with your `files-write` group. Downloading a file through that mount needs your `admin` group.
+- `FILES-22` A peer opens your share, in the page or as a drive, with your `files` group (list, download, zip) and changes it with your `files-write` group (new folder, delete; from a drive also upload, copy, move). It doesn't need your `admin` group. A peer on an older version of Files still needs `admin` to download until it updates Files.
 
 WebDAV drives
 
@@ -157,7 +157,7 @@ Everywhere
 ## What it doesn't do yet
 
 - There's one shared folder per device, and you can't choose another.
-- Today, browsing a peer's share in the page needs your device to be in that peer's `admin` group. The `files` group alone isn't enough, because the page reaches the peer through `peer.local`, which only admins may call. Downloading from a peer's drive has the same limit.
+- If the peer runs an older version of Files, downloading from its share (in the page or a drive) still needs its `admin` group, until it updates Files. Listing works with `files`.
 - The page can't upload to a peer. Use a WebDAV drive for that.
 - The page can't delete, rename, copy or move folders, and it can't rename files. A WebDAV drive can.
 - Users who aren't admins don't see **Upload**: the page uploads through the drive, which only admins may use. They also see only **My share** and "No peers yet", even when peers exist.
@@ -172,7 +172,9 @@ Everywhere
 
 | What you see | What to do |
 |---|---|
-| "Could not list this folder." on a peer's share | The peer is offline, doesn't have Files, or hasn't put your device in its `admin` group. Ask them to check **Security** on their device. |
+| "<peer> hasn't shared its folder with this device." | Ask whoever looks after the peer to give your device the `files` group in **Security** on their device. |
+| "Can't open <peer>'s share." | The peer is offline or doesn't have Files. Try again when it's back. |
+| "Could not create <name>" or "Could not delete <name>" naming `files-write` on a peer's share | The peer gave your device `files` but not `files-write`: you can open and download, not change. |
 | "UNAUTHORIZED: list_dir" | Your user isn't in the `files` group on this device. Ask an admin to add it, or sign in as an admin. |
 | "No peers yet" although you have peers | Sign in as an admin. Only admins can see the list of peers. |
 | There's no **Upload** at the top of **My share** | Sign in as an admin. Only admins can upload from the page. |
@@ -180,4 +182,4 @@ Everywhere
 | "Could not delete <name>: UNAUTHORIZED: delete_path" | Your user needs the `files-write` group on the device that owns the share. |
 | The `.zip` file won't open | Open it in a text editor. If it mentions `zip`, install the `zip` program on the device that shares the folder. |
 | A WebDAV program asks for the password again and again | Sign in with an admin user of your own device, and check that `basicauth=true` is in `config.properties`. |
-| A drive lists a peer's files, but downloads fail with "The peer has not put you in its files group" | Downloads through a drive need your device in the peer's `admin` group today. |
+| A drive lists a peer's files, but downloads fail | The peer runs an older Files: downloads need its `admin` group until it updates Files. |

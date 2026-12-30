@@ -66,7 +66,8 @@ All in the `files` control of the `files` library.
 | `delete_path` | `files-write` | Delete a file or an empty folder |
 | `dav_tree` | `files-write` | Recursive DELETE, and COPY/MOVE with Overwrite handling |
 | `dav` | admin | WebDAV adapter for the local share |
-| `peerdav` | admin | WebDAV adapter for a peer's share |
+| `peerdav` | admin | WebDAV adapter for a peer's share; the page reaches a peer through it too |
+| `send_file` | `files` | Streams a file, or a folder as a zip, back to the peer that asked (`peerdav` GET) |
 | `resolve_path` | internal | The path containment check the others share |
 
 ## Repo layout
