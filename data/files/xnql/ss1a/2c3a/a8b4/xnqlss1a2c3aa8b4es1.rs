@@ -16,15 +16,19 @@ fn refused(p: Box<dyn std::any::Any + Send>) -> DataObject {
 }
 
 // The file goes back to the device that asked: the calling peer of this session.
-let peer = nn_session.try_get_string("username").unwrap_or_default();
+// The caller, as this device knows it: the session core named in nn_sessionid
+// (from the cookie or the peer connection), looked up here
+let sessions = DataStore::globals().get_object("system").get_object("sessions");
+let session = if !nn_sessionid.is_empty() && sessions.has(&nn_sessionid) { Some(sessions.get_object(&nn_sessionid)) } else { None };
+let peer = session.map(|s| s.try_get_string("username").unwrap_or_default()).unwrap_or_default();
 if peer.is_empty() { return err(400, "it sends to a peer, so it needs a peer session"); }
 
 // A file as it is, or a folder zipped the way zip_dir zips it (a scratch file, removed once sent)
-let p2 = path.clone();
-let found = if zip { catch_unwind(move || zip_dir(p2)) } else { catch_unwind(move || get_file(p2)) };
+let (p2, s2) = (path.clone(), nn_sessionid.clone());
+let found = if zip { catch_unwind(move || zip_dir(p2, s2)) } else { catch_unwind(move || get_file(p2, s2)) };
 let full = match found { Ok(f) => f, Err(p) => return refused(p) };
 let size = match std::fs::metadata(&full) { Ok(m) => m.len() as i64, Err(e) => return err(500, &e.to_string()) };
-let base = path.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
+let base = path.trim_start_matches('@').trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
 let (name, mime) = if zip {
     (format!("{}.zip", if base.is_empty() { "share".to_string() } else { base }), "application/zip".to_string())
 } else {

@@ -10,31 +10,43 @@ All commands live in the `files` control (`files.files`). The library and the co
 
 | Command | Readers | Does |
 |---|---|---|
-| `list_dir(path)` | `files` | `{path, count, entries: [{name, path, isdir, size, mtime}]}`, folders first, each sorted by name. `mtime` is in milliseconds |
-| `get_file(path)` | `files` | Returns the file (return type `File`). Panics with `403`, `404` or `405` text for a bad path, a missing file or a folder |
-| `zip_dir(path)` | `files` | Zips one folder (empty path: the whole share) into `runtime/files/zips` and returns it as a `File` |
-| `propfind(path, href_prefix, depth, request_xml)` | `files` | WebDAV PROPFIND XML, Depth `0` or `1`. Properties: `displayname`, `resourcetype`, `getcontentlength`, `getlastmodified`, `getcontenttype`. Others get a 404 propstat |
-| `put_file(path, content, nn_session)` | `files-write` | Writes one file. `content` is bytes, a string, or `{stream, size}` for a peer stream. Creates missing parents. Returns `{path, size, created}` |
-| `make_collection(path)` | `files-write` | Creates a folder and missing parents. Returns `{path, created}`; `created` is `false` if it existed |
-| `delete_path(path)` | `files-write` | Deletes a file or an empty folder. Never recurses, never the share root |
-| `dav_tree(operation, source, destination, overwrite)` | `files-write` | Recursive `DELETE`, and `COPY` / `MOVE` with `Overwrite` `T` or `F` |
+| `list_dir(path)` | view | `{path, count, entries: [{name, path, isdir, size, mtime}]}`, folders first, each sorted by name. `mtime` is in milliseconds |
+| `get_file(path)` | view | Returns the file (return type `File`). Panics with `403`, `404` or `405` text for a bad path, a missing file or a folder |
+| `zip_dir(path)` | view | Zips one folder (empty path: the whole share) into `runtime/files/zips` and returns it as a `File` |
+| `propfind(path, href_prefix, depth, request_xml)` | view | WebDAV PROPFIND XML, Depth `0` or `1`. Properties: `displayname`, `resourcetype`, `getcontentlength`, `getlastmodified`, `getcontenttype`. Others get a 404 propstat |
+| `put_file(path, content)` | edit | Writes one file. `content` is bytes, a string, or `{stream, size}` for a peer stream. Creates missing parents. Returns `{path, size, created}` |
+| `make_collection(path)` | edit | Creates a folder and missing parents. Returns `{path, created}`; `created` is `false` if it existed |
+| `delete_path(path)` | edit | Deletes a file or an empty folder. Never recurses, never the share root |
+| `dav_tree(operation, source, destination, overwrite)` | edit | Recursive `DELETE`, and `COPY` / `MOVE` with `Overwrite` `T` or `F`, inside one share |
 | `dav(nn_method, nn_path, nn_headers, nn_body)` | admin only | WebDAV adapter for `/files/dav/<path>` |
 | `peerdav(nn_method, nn_path, nn_headers, nn_body, nn_params)` | admin only | WebDAV adapter for `/files/peerdav/<uuid>/<path>`; the page's way to a peer too. GET `?zip=1` on a folder sends it as one zip |
-| `send_file(path, zip, nn_session)` | `files` | Streams a file, or a folder as a zip, back to the peer that asked; `peerdav` GET calls it on the peer |
-| `resolve_path(path)` | admin only | The containment check every other command calls. Reads, writes and deletes nothing |
+| `send_file(path, zip)` | view | Streams a file, or a folder as a zip, back to the peer that asked; `peerdav` GET calls it on the peer |
+| `resolve_path(path)` | admin only | The containment check: which share, and where in it. Reads, writes and deletes nothing |
+| `allow(path, write)` | admin only | The gate every command above passes: `resolve_path`, then the caller's groups against the share's view or edit groups |
+| `shares()` | anyone | The shares the caller may open, `{shares: [{id, name, access}]}`; a peer asks it through `peer_shares` |
+| `share_get()` | admin only | Every share with its folder and its view and edit groups |
+| `share_save(id, name, path, view, edit)` | admin only | Makes or changes a share in `runtime/files/shares.json` |
+| `share_remove(id)` | admin only | Stops sharing a folder; answers its groups so the page takes them off people |
+| `folders(path)` | admin only | The folder picker: a folder's folders, each with whether it may be shared |
+| `folder_check(path)` | admin only | Whether a folder may be shared, and why not |
+| `peer_shares(peer)` | admin only | A peer's `shares()` over the peer link |
+
+"view" and "edit" mean: open to anyone (`readers: anonymous`), and the command asks `allow` itself, with the share's own groups. Admins pass, and everyone passes when Security is turned off, as in core's own check.
 
 The page also uses `peer.peers` (admin only) for the list of shares, and Newbound's kit for everything you see: `app:header` for the header, and `app:ui` for the side list, the table, the states, the popover, the delete confirm, toasts and the banner.
 
 ## Paths
 
-`resolve_path` decides what a path may name. Every command calls it, for sources and for `COPY` / `MOVE` destinations.
+`resolve_path` decides what a path may name. Every command calls it, through `allow`, for sources and for `COPY` / `MOVE` destinations.
 
-1. Create `runtime/files/shared` if it's missing, and canonicalize it.
+A path that starts with `@<id>` is in that share: `@photos/2024/a.jpg`. Any other path is in **My share**, as before, so older peers and existing drive addresses keep working. A share's id is lowercase letters, digits and `_`, made from its name; its groups are `files_<id>` (view) and `files_<id>_edit` (edit). **My share**'s are `files` and `files-write`. Groups added to a share (like `family`) are saved with it.
+
+1. Find the share. For **My share**, create `runtime/files/shared` if it's missing; a share's own folder is never created, and a missing one is an error. Canonicalize the root.
 2. Turn `\` into `/`. An empty path or `.` is the share root.
 3. Refuse control characters (including NUL), a leading `/`, a leading `./` and `//` anywhere.
 4. Split into components. Anything other than a normal name (`..`, a root, a Windows prefix) is refused. On Windows, also refuse device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, with any extension), names ending in a dot or space, and `< > : " | ? *`.
 5. Check every existing component with `symlink_metadata`. A symbolic link anywhere is refused.
-6. Return `{status, path, relative, root, exists, isdir}`. `relative` always uses `/`, on every OS.
+6. Return `{status, path, relative, qualified, share, share_name, view, edit, root, exists, isdir}`. `relative` is the path inside the share (the root checks use it); `qualified` is the path as callers address it (`@photos/2024`), which every answer hands back. Both use `/` on every OS.
 
 The core refuses any URL whose decoded path has a `..` component with `400 Bad request` before Files runs (`path_is_safe` in `app.service.init`).
 
@@ -42,7 +54,7 @@ The core refuses any URL whose decoded path has a `..` component with `400 Bad r
 
 ## The page
 
-- **My share** calls `list_dir` through the generated `send_list_dir`. A peer's share sends `PROPFIND` (Depth 1) to `/files/peerdav/<uuid>/<path>` and reads the answer into the same entries (folders first, then files, by name). A `403` shows "<peer> hasn't shared its folder with this device."; no answer shows the kit's peer state.
+- Your shares call `list_dir` over HTTP (`/files/list_dir?path=`, `@<id>/…` for a share other than **My share**); a refusal comes back as the command's own `{status: err, code: 403}`. A peer's share sends `PROPFIND` (Depth 1) to `/files/peerdav/<uuid>/<path>` and reads the answer into the same entries (folders first, then files, by name). A `403` shows "<peer> hasn't shared a folder with this device."; no answer shows the kit's peer state.
 - The list of shares is `peer.peers`, sorted with connected peers first, then by name, and reloaded every 15 s. It is drawn again only when a peer changed, and the keyboard stays on its row. Offline peers are `aria-disabled` and don't open.
 - **Download** and **Download as zip** in a row's ⋯ menu save `/files/get_file?path=` and `/files/zip_dir?path=` for **My share**, and `/files/peerdav/<uuid>/<path>` (with `?zip=1` for a folder) for a peer, with a `download` attribute (`<name>` and `<name>.zip`). **New folder** and **Delete** on a peer's share send `MKCOL` and `DELETE` there.
 - **Upload** (the header's page action) sends each file, one after the other, as `PUT /files/dav/<folder>/<name>`. So it goes through `dav`, which is admin only. The input is ignored while a peer is open, and the button is hidden (`setAction(null)`). It is hidden too for anyone `dav` would refuse: the header starts with no page action, and the page adds **Upload** (`setAction`) once `security.current_user` names an admin. With nobody signed in, it asks `app.settings` (which answers only an admin, or anyone when Security is turned off) and adds **Upload** when Security is off, since everyone may then. So it never shows and then goes. `dav` still checks every file. While files go up the button says "Uploading…" (`setBusy`) and a press does nothing; it never looks disabled.
@@ -77,7 +89,7 @@ Upload through `peerdav`:
 
 1. `peerdav` runs a Depth 0 PROPFIND on the peer for the target (`405` if it's a folder) and for its parent (`409` if missing).
 2. It opens a peer stream with `peer.service.new_stream` and writes the body into it in 16,000-byte pieces on its own thread.
-3. It calls the peer's `files.put_file` with `content: {stream, size}`. The peer joins the stream as the calling peer (`nn_session.username`), reads exactly `size` bytes, and stops after 30 s without data (3,000 empty reads 10 ms apart).
+3. It calls the peer's `files.put_file` with `content: {stream, size}`. The peer joins the stream as the calling peer (the session core names in `nn_sessionid`, looked up on the peer), reads exactly `size` bytes, and stops after 30 s without data (3,000 empty reads 10 ms apart).
 4. A short stream is refused with `400`, and the target is left as it was. An empty body is sent inline as `""`.
 
 ## Downloading a folder as a zip
@@ -112,10 +124,11 @@ Both adapters:
 | Zip archives | `runtime/files/zips/<nanos>-<pid>.zip`, deleted by the next `zip_dir` call once older than one hour |
 | Upload in progress | `.nbupload-<pid>-<nanos>` in the target's folder, inside the share |
 | WebDAV copy or move in progress | `.newbound-dav-staging-<id>` and `.newbound-dav-backup-<id>` in the destination's folder |
-| Access groups | `files` and `files-write` in `users/<id>.properties`, set in **Security** |
+| Shares | `runtime/files/shares.json`: each share's id, name, folder and added groups |
+| Access groups | `files`, `files-write`, `files_<id>`, `files_<id>_edit` in `users/<id>.properties`, set in Files or **Security** |
 | App icon | `data/files/_ASSETS/files.svg` |
 
-Files stores nothing else: no settings, no history, no index.
+Files stores nothing else: no history, no index.
 
 ## Over the network
 
@@ -130,13 +143,14 @@ Files stores nothing else: no settings, no history, no index.
 | Who | Can |
 |---|---|
 | Anyone, signed out | Load the page. Every command is refused |
-| `files` | `list_dir`, `get_file`, `zip_dir`, `propfind` |
-| `files-write` | `put_file`, `make_collection`, `delete_path`, `dav_tree` |
-| `admin` | Everything, including `dav`, `peerdav`, `resolve_path` and the page's peer list and **Upload** |
+| `files` / `files_<id>` (view) | `list_dir`, `get_file`, `zip_dir`, `propfind`, `send_file` in that share |
+| `files-write` / `files_<id>_edit` (edit) | All of the above, and `put_file`, `make_collection`, `delete_path`, `dav_tree` in that share |
+| `admin` | Everything, including `dav`, `peerdav`, the share commands and the page's peer list and **Upload** |
 
-- `files-write` doesn't include `files`. Through `peerdav`, `PUT` and `MKCOL` start with a PROPFIND, so writing through a mount needs both groups. `DELETE`, `COPY` and `MOVE` don't.
+- Edit includes view. Until this change, `files-write` didn't include `files`.
+- The caller is the session core names in `nn_sessionid` (from the cookie, or the peer connection), looked up on this device. `allow` takes the caller's groups from that session.
 - `files-write` allows a recursive delete of anything below the share root.
-- `put_file` reads a peer stream only as the authenticated calling peer (`nn_session.username`), never as a name from the message.
+- `put_file` reads a peer stream, and `send_file` writes one, only as the calling peer of the session core named (`nn_sessionid`), never as a name from the message.
 - Every path, read or write, goes through `resolve_path`. See [Paths](#paths).
 - With `security=off` in `config.properties`, every check above is skipped and anyone who can reach the device can read and change the share.
 

@@ -344,7 +344,7 @@ fn append_response(xml: &mut String, prefix: &str, resource: &Resource, mode: Pr
     xml.push_str("  </D:response>\n");
 }
 
-let resolved = resolve_path(path.clone());
+let resolved = allow(path.clone(), false, nn_sessionid.clone());
 if resolved.get_string("status") == "err" { panic!("403 Forbidden: {}", resolved.get_string("msg")); }
 if !resolved.get_boolean("exists") { panic!("404 Not Found: DAV resource does not exist"); }
 if depth != "0" && depth != "1" { panic!("501 Not Implemented: Only Depth: 0 and Depth: 1 are supported"); }
@@ -352,12 +352,13 @@ let (mode, requested) = match parse_request(&request_xml) {
     Ok(v) => v,
     Err(e) => panic!("400 Bad Request: {}", e),
 };
-let relative = resolved.get_string("relative");
+let relative = resolved.get_string("qualified");
+let inner = resolved.get_string("relative");
 let full = resolved.get_string("path");
 let md = std::fs::metadata(&full).unwrap();
 let isdir = md.is_dir();
 let own = Resource {
-    name: if relative.is_empty() { "/".to_string() } else { relative.rsplit('/').next().unwrap_or(&relative).to_string() },
+    name: if inner.is_empty() { "/".to_string() } else { relative.rsplit('/').next().unwrap_or(&relative).to_string() },
     relative: relative.clone(),
     isdir,
     size: md.len() as i64,
@@ -366,7 +367,7 @@ let own = Resource {
 };
 let mut resources = vec![own];
 if isdir && depth == "1" {
-    let listing = list_dir(relative.clone());
+    let listing = list_dir(relative.clone(), nn_sessionid.clone());
     if listing.has("status") && listing.get_string("status") == "err" { panic!("500 Internal Server Error: {}", listing.get_string("msg")); }
     let entries = listing.get_array("entries");
     for i in 0..entries.len() {

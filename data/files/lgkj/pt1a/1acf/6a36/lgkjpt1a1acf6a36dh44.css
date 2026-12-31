@@ -57,3 +57,32 @@
   .fb.open .fb-main { display: flex; }
   .fb-scroll { padding: var(--space-16); }
 }
+
+/* Sharing (step 2): Who can open it at the heading's end; the share drawer's
+   who list, add list and Stop sharing; the folder picker */
+.fb-ph-h { gap: 8px; }
+.fb-ph-h .fb-whobtn { margin: -4px 0 -4px auto; flex: none; } /* design-ok: the 32 px button in the 24 px heading line, which keeps its height */
+.fb-mono { font-family: var(--mono); }
+.fb-inrow { display: flex; gap: 8px; }
+.fb-inrow .nb-input { flex: 1; min-width: 0; }
+.fb-who { margin: 4px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.fb-who .nb-setrow { height: 48px; gap: 8px; }
+.fb-who .nb-setrow:last-child { border-bottom: 0; }
+.fb-who .nb-setrow-t { line-height: 16px; }
+.fb-who .nb-setrow-t small { display: block; font: 400 11px/16px var(--mono); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; }
+.fb-who select.nb-input { width: auto; flex: none; }
+.fb-who .nb-btn.quiet { flex: none; }
+.fb-none-who { padding: 12px 0; }
+.fb-add { margin-top: 8px; }
+.nb-btn.fb-add { justify-self: start; }
+.fb-warn { color: var(--text); }
+.fb-stop { margin-top: 24px; }
+.fb-stop .nb-cdel p { margin: 0 0 8px; font: 400 13px/20px var(--sans); color: var(--text); }
+.fb-pickbox { margin: -8px 0 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--panel-2); }
+.fb-pickbox .fb-pick { margin: 0 -16px; }
+.fb-pickacts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.fb-places { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px; }
+.fb-pick { margin: 0 -16px; max-height: 280px; overflow-y: auto; }
+.fb-pick .nb-row-b img { width: 16px; height: 16px; flex: none; opacity: .75; }
+.fb-pick .fb-no .nb-row-t { color: var(--text-dim); }
+.fb-pick .nb-row-m { white-space: normal; text-align: right; max-width: 55%; }
