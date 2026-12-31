@@ -1,4 +1,4 @@
-let resolved = resolve_path(path.clone());
+let resolved = allow(path.clone(), true, nn_sessionid.clone());
 if resolved.get_string("status") == "err" { return resolved; }
 if resolved.get_string("relative").is_empty() {
     let mut e = DataObject::new();
@@ -22,6 +22,6 @@ if let Err(err) = std::fs::create_dir_all(p) {
     return e;
 }
 let mut out = DataObject::new();
-out.put_string("path", &resolved.get_string("relative"));
+out.put_string("path", &resolved.get_string("qualified"));
 out.put_boolean("created", !existed);
 out

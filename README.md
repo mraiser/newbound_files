@@ -67,7 +67,8 @@ All in the `files` control of the `files` library.
 | `dav_tree` | `files-write` | Recursive DELETE, and COPY/MOVE with Overwrite handling |
 | `dav` | admin | WebDAV adapter for the local share |
 | `peerdav` | admin | WebDAV adapter for a peer's share; the page reaches a peer through it too |
-| `send_file` | `files` | Streams a file, or a folder as a zip, back to the peer that asked (`peerdav` GET) |
+| `send_file` | view | Streams a file, or a folder as a zip, back to the peer that asked (`peerdav` GET) |
+| `shares`, `share_get`, `share_save`, `share_remove`, `folders`, `peer_shares` | see docs | Several shares, each with its own view and edit groups (docs/how-it-works.md) |
 | `resolve_path` | internal | The path containment check the others share |
 
 ## Repo layout

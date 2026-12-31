@@ -43,6 +43,9 @@ export const groups = {
   access1: { A: P, B: P, pair: [['A', 'B']] },
   access2: { A: P, B: P, pair: [['A', 'B']] },
   access3: { A: P, B: P, pair: [['A', 'B']] },
+  // A shares folders with B (step 2: several shares)
+  sharing1: { A: P, B: P, pair: [['A', 'B']] },
+  sharing2: { A: P, B: P, pair: [['A', 'B']] },
   ...themeGroups,
 };
 
@@ -211,6 +214,26 @@ async function letA(t, groups) {
   const b = await t.http('B', '/peer/info');
   return b.data.uuid;
 }
+// On A, give device B these groups instead of admin
+async function letB(t, groups) {
+  const b = await t.http('B', '/peer/info');
+  const q = new URLSearchParams({ id: b.data.uuid, displayname: 'B', password: '', groups: JSON.stringify(groups),
+    keepalive: 'null', address: 'null', port: 'null' });
+  const r = await t.http('A', '/security/setuser?' + q);
+  t.expect(r && r.status === 'ok', 'setup: A could not set B\'s groups: ' + JSON.stringify(r));
+  return b.data.uuid;
+}
+// B's groups on A, as Security has them
+async function groupsOfB(t, bu) {
+  const u = await t.http('A', '/security/users');
+  return ((u && u.data && u.data[bu]) || {}).groups || [];
+}
+// Open A's shares on B's page
+async function openA(t) {
+  await home(t, { on: 'B' });
+  await t.until(async () => /\bA\b/.test(await text(t)), 'A in the list', 30000);
+  await pickShare(t, 'A');
+}
 // Open B's share on A's page, after B changed A's groups
 async function openB(t) {
   await home(t, { on: 'A' });
@@ -219,6 +242,17 @@ async function openB(t) {
 }
 
 const visibleUpload = (t) => t.eval(`(()=>{const b=[...document.querySelectorAll('button,label,a')].find(e=>e.offsetParent&&/^upload$/i.test((e.getAttribute('aria-label')||e.innerText||'').trim())); return !!b;})()`);
+
+// ⚙ Files settings ends with the kit's This app (DESIGN.md §X.12, v1.17) where
+// the kit has it (ui.version 7); an older kit has none and the drawer works without
+async function thisAppEnds(t) {
+  const k = await t.eval(`(() => { const u = document.body.ui; return u ? { v: u.version || 0, has: !!u.thisApp } : null; })()`);
+  t.expect(k, 'the page has no kit');
+  if (k.v < 7) return;
+  t.expect(k.has, 'the kit is ui.version ' + k.v + ' but has no ui.thisApp');
+  await t.until(() => t.eval(`!!document.querySelector('.nb-drawer .nb-this .nb-this-kv')`), 'This app in Files settings', 10000);
+  t.expect(await t.eval(`(() => { const s = document.querySelector('.nb-drawer .nb-this'); return !!s && !s.nextElementSibling; })()`), 'This app isn\'t the end of Files settings');
+}
 
 export const tasks = [
   {
@@ -355,6 +389,9 @@ export const tasks = [
       await t.open(PAGE, { as: 'tester', settle: 1500 });
       await t.until(async () => /UNAUTHORIZED|Can.t open|Couldn.t|Nothing to show/i.test(await text(t)), 'the refusal to show');
       await t.shot('non-admin');
+      await t.click('button', 'Settings');
+      await t.see('Only an admin of this device can share folders.');
+      await thisAppEnds(t);
     },
   },
   {
@@ -478,13 +515,13 @@ export const tasks = [
       await openB(t);
       await t.until(async () => (await names(t)).includes('b.txt'), "B's share listed", 30000);
       await newFolder(t, 'nope');
-      await t.until(async () => /files-write/.test(await text(t)), 'the refusal to name files-write');
+      await t.until(async () => /not change it/.test(await text(t)), 'the refusal to say it can\'t change it');
       await t.shot('read-only-folder', { keepFocus: true });
       await t.press('Escape');
       await rowAction(t, 'b.txt', '/^✕$/', 'Delete');
       await t.fill('textbox', /^Type/, 'b.txt');
       await t.click('button', 'Delete file');
-      await t.until(async () => /files-write/.test(await text(t)), 'the delete refusal to name files-write');
+      await t.until(async () => /not change it/.test(await text(t)), 'the delete refusal to say it can\'t change it');
       const left = await t.eval(`fetch('/files/peerdav/${bu}/b.txt').then(r=>r.status)`);
       t.expect(left === 200, 'b.txt is gone from B (or unreadable): ' + left);
     },
@@ -514,11 +551,109 @@ export const tasks = [
     run: async (t) => {
       await letA(t, ['update']);
       await openB(t);
-      await t.see("B hasn’t shared its folder with this device.");
+      await t.see("B hasn’t shared a folder with this device.");
       t.expect((await names(t)).length === 0, 'files listed from a peer that shares nothing');
       t.expect(!(await t.has('button', 'New folder')), 'New folder shows on a share that didn\'t open');
       t.expect(!/Shared with you/.test(await text(t)), '"Shared with you" shows above "hasn\'t shared"');
       await t.shot('not-shared');
+    },
+  },
+  // ---- several shares, each with who can open it (step 2: new, they fail before) ----
+  {
+    id: 'share-folder', group: 'sharing1', features: ['FILES-01', 'FILES-09', 'FILES-21', 'FILES-22'], timeout: 300,
+    title: 'Share a folder with one peer: Share this folder…, add B, Can view; B sees only that folder, downloads, can\'t change it; Security shows the group',
+    run: async (t) => {
+      await t.open(PAGE, { settle: 1500 });
+      await seed(t, ['photos', 'notes'], { 'photos/p.txt': 'pic', 'top.txt': 'top' });
+      const bu = await letB(t, ['update']);
+      await home(t);
+      await t.click('button', 'More for photos');
+      await t.click('menuitem', 'Share this folder…');
+      await t.find('heading', 'Share a folder');
+      await t.choose('Add someone', 'B');
+      await t.see('Can view');
+      await t.shot('drawer', { keepFocus: true });
+      await t.click('button', 'Share folder');
+      await t.see('photos is shared with B.');
+      await t.until(async () => (await groupsOfB(t, bu)).includes('files_photos'), 'files_photos on B in Security');
+      t.expect(!(await groupsOfB(t, bu)).includes('files'), 'B got My share too');
+      await t.see('Shared with B.');
+      await t.shot('shared');
+      // on B: A shares one folder with it, so A opens on it
+      await openA(t);
+      await t.until(async () => JSON.stringify(await names(t)) === '["p.txt"]', "A's photos listed on B", 30000);
+      await t.see('You can open and download.');
+      const e = await saved(t, 'p.txt', '/^download$/i', 'Download');
+      const got = await t.eval(`fetch(${JSON.stringify(e.href)}).then(r=>r.text())`);
+      t.expect(got === 'pic', 'p.txt gave ' + JSON.stringify(got));
+      await newFolder(t, 'nope');
+      await t.until(async () => /not change it/.test(await text(t)), 'Can view refuses a new folder');
+      await t.press('Escape');
+      await t.shot('on-b');
+    },
+  },
+  {
+    id: 'share-edit-stop', group: 'sharing2', features: ['FILES-01', 'FILES-14', 'FILES-22'], timeout: 360,
+    title: 'Two shares, one Can edit: B picks from A\'s list, makes a folder; A stops sharing from Files settings, typing the name; B loses it',
+    run: async (t) => {
+      await t.open(PAGE, { settle: 1500 });
+      await seed(t, ['work'], { 'work/w.txt': 'w', 'top.txt': 'top' });
+      const bu = await letB(t, ['files']);
+      await home(t);
+      await t.click('button', 'More for work');
+      await t.click('menuitem', 'Share this folder…');
+      await t.choose('Add someone', 'B');
+      await t.choose('Access for B', 'Can edit');
+      await t.see('B can also delete anything in work.');
+      await t.click('button', 'Share folder');
+      await t.see('work is shared with B.');
+      await t.until(async () => (await groupsOfB(t, bu)).includes('files_work_edit'), 'files_work_edit on B');
+      // on B: two shares from A, a list to pick from
+      await openA(t);
+      await t.see('Folders A shares with this device.');
+      await t.see('Can edit');
+      await t.shot('peer-list');
+      await t.clickText('work', { exact: true });
+      await t.until(async () => JSON.stringify(await names(t)) === '["w.txt"]', "A's work listed on B", 30000);
+      await newFolder(t, 'from-b');
+      await t.until(async () => (await names(t)).includes('from-b'), 'B made a folder in work');
+      // on A: Files settings, Edit work, Stop sharing, typing the name
+      await home(t);
+      await t.click('button', 'Settings');
+      await t.find('heading', 'Files settings');
+      await t.click('button', 'Edit work');
+      await t.click('button', 'Stop sharing');
+      await t.fill('textbox', /^Type/, 'work');
+      t.expect((await t.eval(`__km.all('button','Stop sharing').filter(b=>!b.disabled).length`)) === 1, 'Stop sharing is not the one live button');
+      await t.shot('stop', { keepFocus: true });
+      await t.click('button', 'Stop sharing');
+      await t.see('Stopped sharing work.');
+      await t.until(async () => !(await groupsOfB(t, bu)).some((g) => /^files_work/.test(g)), 'the work groups off B');
+      // B: only My share now, which opens directly
+      await openA(t);
+      await t.until(async () => (await names(t)).includes('top.txt'), "A's My share on B", 30000);
+      t.expect(!/Folders A shares/.test(await text(t)), 'the list of shares still shows');
+    },
+  },
+  {
+    id: 'share-picker', group: 'main', features: ['FILES-18'], timeout: 180,
+    title: 'The folder picker: Files\' folder can\'t be shared itself, My share neither, and says why',
+    run: async (t) => {
+      await home(t);
+      await t.click('button', 'Settings');
+      await thisAppEnds(t);
+      await t.shot('settings', { keepFocus: true });
+      await t.click('button', 'Share a folder');
+      await t.click('button', 'Pick');
+      await t.see('Pick a folder');
+      t.expect(await t.has('heading', 'Share a folder'), 'the picker closed the share drawer');
+      await t.click('button', "Files' folder");
+      await t.see('Files keeps its own things here.');
+      t.expect(await t.eval(`__km.one('button','Use this folder').disabled`), 'Use this folder works on Files\' folder');
+      await t.see("That's My share already.");
+      await t.shot('picker', { keepFocus: true });
+      await t.click('button', 'Cancel');
+      t.expect(!(await t.has('button', 'Use this folder')), 'Cancel left the picker open');
     },
   },
   // ---- the kit's own: new with the move (they fail on the old page) ----

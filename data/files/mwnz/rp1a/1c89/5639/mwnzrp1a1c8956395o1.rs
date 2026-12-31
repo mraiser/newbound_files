@@ -1,4 +1,4 @@
-let resolved = resolve_path(path.clone());
+let resolved = allow(path.clone(), false, nn_sessionid.clone());
 if resolved.get_string("status") == "err" {
     panic!("403 Forbidden: {}", resolved.get_string("msg"));
 }

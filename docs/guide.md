@@ -1,12 +1,12 @@
 # Files
 
-Files shares one folder on this device with your peers, and lets you browse, download and upload files, in the browser or as a drive on your computer.
+Files shares folders on this device with your peers, each with its own list of who can open it, and lets you browse, download and upload files, in the browser or as a drive on your computer.
 
 ## What it's for
 
-Each Newbound device has one shared folder. Files shows it as **My share**, next to the shared folder of every peer. (A peer is another device running Newbound that yours is connected to in the **Peers** app: one of your own, or a friend's.) You open folders, download a file or a whole folder as a zip, upload files and create folders, all in one page.
+Each Newbound device has one shared folder, **My share**, and you can share other folders too: each one with the peers, people or groups you pick, who can view it or also change it. Files shows your shares next to the ones every peer shares with you. (A peer is another device running Newbound that yours is connected to in the **Peers** app: one of your own, or a friend's.) You open folders, download a file or a whole folder as a zip, upload files and create folders, all in one page.
 
-Files never reaches outside that one folder. When you download from a peer, the file travels over the encrypted connection your two devices already have. No other server handles it.
+Files never reaches outside the folders you share. When you download from a peer, the file travels over the encrypted connection your two devices already have. No other server handles it.
 
 You can also open a share as a drive with WebDAV, a standard way to use a folder on another computer as if it were a disk. Programs like rclone and davfs2 can do that.
 
@@ -57,16 +57,33 @@ A name can't contain `/` or `\`, and it can't start with a dot. The rule is unde
 
 The page deletes files only. To delete a folder, use a WebDAV drive (see below), or delete the files in it first.
 
+### Share a folder
+
+You need to be signed in as an admin.
+
+1. In a folder's ⋯ menu, choose **Share this folder…**. Or click ⚙ in the header, then **Share a folder**, and **Pick** the folder.
+2. Give it a **Name**. Peers see the name, never where the folder is on your disk.
+3. Under **Who can open it**, add peers (devices), people who sign in to this device, or groups. Each one **Can view** (open and download) or **Can edit** (also upload, make folders and delete). A line warns you when someone can delete.
+4. Click **Share folder**. It works at once. Nobody gets a message: tell them yourself.
+
+The folder picker won't share the Newbound folder (it holds this device's keys, passwords and apps), system folders, or a whole home folder.
+
+To change who can open a share, open it and click **Who can open it**, or use ⚙ and **Edit**. To stop sharing, click **Stop sharing** at the bottom and type the share's name. The folder and its files stay on this device. Copies people already downloaded stay with them.
+
+⚙ opens **Files settings**: every folder this device shares and who can open each, with **Edit** and **Share a folder** (admins). Like every app's settings, it ends with **This app**: Files' version and author, Alert settings, and for admins **Edit in Development** and **Turn off Files**.
+
+A peer is a whole device: anyone signed in to it as an admin gets what you gave that device. And anyone in your `admin` group opens every share, whatever the list says.
+
 ### Let a peer use your share
 
-Access is set on the device that shares. Open **Security** on it, open the peer under **Connected devices**, and give it one or both groups. If a group doesn't exist yet, create it with **New group**.
+Access is set on the device that shares: in Files (above), or in **Security**, where each share is two groups on the people and devices in it, `files_<name>` (view) and `files_<name>_edit` (change). For **My share** they are `files` and `files-write`. Open the peer under **Connected devices** in Security and give it the groups. Both places change the same groups.
 
 | Group | Lets the peer |
 |---|---|
-| `files` | List your share and download from it |
-| `files-write` | Upload, create folders, delete, copy and move |
+| `files` | List **My share** and download from it |
+| `files-write` | Upload, create folders, delete, copy and move in **My share**, and list and download too |
 
-Neither group includes the other. A peer in neither group can't see anything in your share.
+A peer in neither group can't see anything in **My share**.
 
 A peer doesn't need your `admin` group for any of this. Give `admin` only to devices you trust with everything on this device: it also opens your share, whatever the two groups say.
 
@@ -93,7 +110,7 @@ With `basicauth=true`, the password goes unencrypted with every request. Use `12
 
 The list of shares
 
-- `FILES-01` The list on the left starts with **My share**, then every peer: online peers first, then in name order.
+- `FILES-01` The list on the left starts with your shares, **My share** first, then every peer: online peers first, then in name order.
 - `FILES-02` An online peer has a green dot. An offline peer is gray, says "offline", and doesn't open.
 - `FILES-03` The list of peers updates every 15 seconds.
 - `FILES-04` With no peers, the list says "No peers yet. Connect to one in the Peers app."
@@ -121,7 +138,13 @@ Changing a share
 
 What a share can reach
 
-- `FILES-17` Only the folder `runtime/files/shared` in the Newbound folder is shared. Files creates it the first time it's needed.
+- `FILES-17` **My share** is the folder `runtime/files/shared` in the Newbound folder; Files creates it the first time it's needed. Other shares are the folders you pick (`FILES-32`).
+- `FILES-32` **Share this folder…** in a folder's ⋯ menu, or ⚙ then **Share a folder**, shares a folder with the peers, people and groups you pick, each **Can view** or **Can edit**. Only admins can share. Saving puts each one in the share's groups in Security at once.
+- `FILES-33` The folder picker refuses the Newbound folder and anything holding it, system folders, a whole home folder, Files' own folder itself and its zips, and **My share** itself, and says why.
+- `FILES-34` A peer that opens one share to you opens on it. One that opens several shows a list of them with what you can do in each (**Can view**, **Can edit**), and its name in the header goes back to that list.
+- `FILES-35` **Stop sharing** asks you to type the share's name, then takes the share off the list and its groups off everyone who had them. The folder stays.
+- `FILES-36` A copy or move stays inside one share.
+- `FILES-37` ⚙ opens **Files settings**: the shares on this device with who can open each (admins; anyone else is told only an admin can share), ending with the kit's **This app** where the kit has it (Newbound with ui.version 7).
 - `FILES-18` A path that tries to leave the share (`..`, an absolute path, `//`, control characters) is refused.
 - `FILES-19` Symbolic links in the share are never followed: reading or writing through one is refused, and **zip** stores a link as a link.
 - `FILES-20` On a Windows device, names that Windows doesn't allow are refused: `CON`, `PRN`, `AUX`, `NUL`, `COM1` to `COM9`, `LPT1` to `LPT9`, a name that ends with a dot or a space, and the characters `< > : " | ? *`.
@@ -156,7 +179,6 @@ Everywhere
 
 ## What it doesn't do yet
 
-- There's one shared folder per device, and you can't choose another.
 - If the peer runs an older version of Files, downloading from its share (in the page or a drive) still needs its `admin` group, until it updates Files. Listing works with `files`.
 - The page can't upload to a peer. Use a WebDAV drive for that.
 - The page can't delete, rename, copy or move folders, and it can't rename files. A WebDAV drive can.
@@ -172,7 +194,7 @@ Everywhere
 
 | What you see | What to do |
 |---|---|
-| "<peer> hasn't shared its folder with this device." | Ask whoever looks after the peer to give your device the `files` group in **Security** on their device. |
+| "<peer> hasn't shared a folder with this device." | Ask whoever looks after the peer to share a folder with your device in Files there (or give it the `files` group in **Security** for **My share**). |
 | "Can't open <peer>'s share." | The peer is offline or doesn't have Files. Try again when it's back. |
 | "Could not create <name>" or "Could not delete <name>" naming `files-write` on a peer's share | The peer gave your device `files` but not `files-write`: you can open and download, not change. |
 | "UNAUTHORIZED: list_dir" | Your user isn't in the `files` group on this device. Ask an admin to add it, or sign in as an admin. |
